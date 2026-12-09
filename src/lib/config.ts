@@ -30,3 +30,7 @@ export function noIndex() {
     (!process.env.SITE_URL && !process.env.VERCEL_PROJECT_PRODUCTION_URL)
   );
 }
+/** Supabase defaults omit Secure (Artex #10). httpOnly must stay false: the admin uploader reads the session in the browser. */
+export function authCookieOptions(secure: boolean) {
+  return { secure, sameSite: "lax" as const, path: "/" };
+}

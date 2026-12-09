@@ -242,5 +242,40 @@ test("database enforces roles, publication isolation, revisions and media refere
       assert.equal(removed.rows.length, 2);
     },
   );
+  await t.test(
+    "contact_admit throttles anonymous senders without exposing attempts",
+    async () => {
+      const hex = (c: string) => c.repeat(64);
+      const admit = (ip: string, sender: string, body: string) =>
+        asRole("anon", "", (tx) =>
+          tx.query<{ r: string }>("select public.contact_admit($1,$2,$3) r", [
+            hex(ip),
+            hex(sender),
+            hex(body),
+          ]),
+        ).then((res) => res.rows[0].r);
+      assert.equal(await admit("1", "a", "1"), "ok");
+      assert.equal(await admit("1", "a", "1"), "duplicate");
+      assert.equal(await admit("1", "a", "2"), "ok");
+      assert.equal(await admit("1", "b", "3"), "ok");
+      assert.equal(await admit("1", "c", "4"), "limited");
+      assert.equal(await admit("2", "c", "4"), "ok");
+      await assert.rejects(() =>
+        asRole("anon", "", (tx) =>
+          tx.query("select public.contact_admit('x','y','z')"),
+        ),
+      );
+      await assert.rejects(() =>
+        asRole("anon", "", (tx) =>
+          tx.query("select * from public.contact_attempts"),
+        ),
+      );
+      await assert.rejects(() =>
+        asRole("anon", "", (tx) =>
+          tx.query("delete from public.contact_attempts"),
+        ),
+      );
+    },
+  );
   await db.close();
 });

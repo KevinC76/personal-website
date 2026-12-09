@@ -1,11 +1,12 @@
 import "server-only";
 import { createServerClient } from "@supabase/ssr";
 import { cookies } from "next/headers";
-import { supabaseConfig } from "@/lib/config";
+import { authCookieOptions, supabaseConfig } from "@/lib/config";
 export async function serverSupabase() {
   const { url, key } = supabaseConfig();
   const jar = await cookies();
   return createServerClient(url, key, {
+    cookieOptions: authCookieOptions(process.env.VERCEL === "1"),
     global: {
       fetch: (input, init) =>
         fetch(input, {
