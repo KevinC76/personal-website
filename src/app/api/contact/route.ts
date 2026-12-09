@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import nodemailer from "nodemailer";
 import { contactSchema, escapeHtml } from "@/lib/contact";
 import { OWNER_EMAIL } from "@/lib/config";
+import { admitContact, clientIp, contactKeys } from "@/lib/contact-limit";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   if (!request.headers.get("content-type")?.includes("application/json"))
@@ -9,8 +10,13 @@ export async function POST(request: NextRequest) {
       { error: "Send a JSON request." },
       { status: 415 },
     );
+  // Browsers always send Origin on POST; a missing one means a non-browser client (Artex #5).
   const origin = request.headers.get("origin");
-  if (origin && origin !== request.nextUrl.origin)
+  const fetchSite = request.headers.get("sec-fetch-site");
+  if (
+    origin !== request.nextUrl.origin ||
+    (fetchSite !== null && fetchSite !== "same-origin")
+  )
     return NextResponse.json(
       { error: "Invalid request origin." },
       { status: 403 },
@@ -39,6 +45,25 @@ export async function POST(request: NextRequest) {
       );
     const { name, email, message, website } = result.data;
     if (website) return NextResponse.json({ success: true });
+    const admission = await admitContact(
+      contactKeys(clientIp(request.headers), email, name, message),
+    );
+    if (admission === "duplicate") return NextResponse.json({ success: true });
+    if (admission === "limited")
+      return NextResponse.json(
+        {
+          error:
+            "Too many letters have been sent recently. Please try again later.",
+        },
+        { status: 429, headers: { "Retry-After": "600" } },
+      );
+    if (admission === "unavailable")
+      return NextResponse.json(
+        {
+          error: "Email is temporarily unavailable. Please use the email link.",
+        },
+        { status: 503 },
+      );
     const user = process.env.GMAIL_USER,
       pass = process.env.GMAIL_APP_PASSWORD;
     if (!user || !pass)

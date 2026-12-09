@@ -1,5 +1,26 @@
 import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
+const dev = process.env.NODE_ENV === "development";
+// Next inlines bootstrap scripts; nonces would force dynamic rendering and break the
+// tagged published-content cache, so scripts allow 'unsafe-inline' but no third-party hosts.
+const contentSecurityPolicy = [
+  "default-src 'self'",
+  `script-src 'self' 'unsafe-inline'${dev ? " 'unsafe-eval'" : ""}`,
+  "style-src 'self' 'unsafe-inline'",
+  `img-src 'self' data: blob: ${supabaseOrigin}`,
+  "font-src 'self'",
+  `connect-src 'self' ${supabaseOrigin}`,
+  "worker-src 'self' blob:",
+  "frame-src 'none'",
+  "frame-ancestors 'none'",
+  "object-src 'none'",
+  "base-uri 'self'",
+  `form-action 'self' ${supabaseOrigin} https://accounts.google.com`,
+  ...(process.env.VERCEL === "1" ? ["upgrade-insecure-requests"] : []),
+]
+  .map((directive) => directive.replace(/\s+/g, " ").trim())
+  .join("; ");
 const config: NextConfig = {
   images: {
     remotePatterns: supabaseUrl
@@ -22,7 +43,13 @@ const config: NextConfig = {
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "Content-Security-Policy", value: contentSecurityPolicy },
+          {
+            key: "Permissions-Policy",
+            value:
+              "camera=(), microphone=(), geolocation=(), payment=(), usb=(), browsing-topics=()",
+          },
         ],
       },
       ...(process.env.VERCEL_ENV === "preview"

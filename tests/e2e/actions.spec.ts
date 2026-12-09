@@ -22,12 +22,21 @@ test("direct private Server Actions reject anonymous calls", async ({
       ([, value]) => (value as { exportedName: string }).exportedName === name,
     );
     expect(action, name).toBeDefined();
-    const response = await request.post("/admin", {
-      headers: {
-        "Next-Action": action![0],
-        "Content-Type": "text/plain;charset=UTF-8",
-        Origin: "http://localhost:3000",
-      },
+    const headers = {
+      "Next-Action": action![0],
+      "Content-Type": "text/plain;charset=UTF-8",
+      Origin: "http://localhost:3000",
+    };
+    // The proxy turns anonymous POSTs to /admin away first (Artex #6)...
+    const gated = await request.post("/admin", {
+      headers,
+      data: JSON.stringify(input),
+    });
+    expect(gated.status()).toBe(401);
+    // ...but /admin/login must stay open for the login action and imports the same
+    // action module, so every action must still reject anonymous callers by itself.
+    const response = await request.post("/admin/login", {
+      headers,
       data: JSON.stringify(input),
     });
     expect(response.status()).toBe(200);

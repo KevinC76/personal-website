@@ -92,6 +92,10 @@ test("robots sitemap and contact validation", async ({ request }) => {
     "Disallow: /admin",
   );
   const invalid = await request.post("/api/contact", {
+    headers: {
+      origin: new URL(process.env.TEST_BASE_URL ?? "http://localhost:3000")
+        .origin,
+    },
     data: { name: "Test", email: "invalid", message: "x" },
   });
   expect(invalid.status()).toBe(400);
