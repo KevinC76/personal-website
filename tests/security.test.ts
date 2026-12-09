@@ -65,3 +65,31 @@ test("contact limiter enforces per-IP, per-sender, global and duplicate rules", 
     assert.equal(admit(key(`ip-g${i}`, `g${i}@example.com`, 100 + i)), "ok");
   assert.equal(admit(key("ip-new", "new@example.com", 200)), "limited");
 });
+
+// Artex #10: the SDK forces 400-day cookies; the app caps them where it writes them.
+test("auth cookie lifetimes are capped, deletions untouched", async () => {
+  const { capAuthCookie, serializeCookie, parseDocumentCookies } =
+    await import("../src/lib/auth-cookies");
+  const sdk = { path: "/", sameSite: "lax" as const, maxAge: 34_560_000 };
+  for (const name of [
+    "sb-ref-auth-token-code-verifier",
+    "sb-ref-auth-token-flows-code-verifier",
+    "sb-ref-auth-token-flow-26c0e5-code-verifier",
+  ])
+    assert.equal(capAuthCookie(name, sdk).maxAge, 600, name);
+  assert.equal(capAuthCookie("sb-ref-auth-token", sdk).maxAge, 604_800);
+  assert.equal(capAuthCookie("sb-ref-auth-token.1", sdk).maxAge, 604_800);
+  assert.equal(capAuthCookie("sb-ref-auth-token", { maxAge: 0 }).maxAge, 0);
+  assert.equal(capAuthCookie("sb-ref-auth-token", { maxAge: 60 }).maxAge, 60);
+  assert.equal(
+    serializeCookie("sb-ref-auth-token", "base64-a=b", {
+      ...capAuthCookie("sb-ref-auth-token", sdk),
+      secure: true,
+    }),
+    "sb-ref-auth-token=base64-a%3Db; Path=/; Max-Age=604800; SameSite=Lax; Secure",
+  );
+  assert.deepEqual(parseDocumentCookies("a=1; sb-x=base64-a%3Db; junk"), [
+    { name: "a", value: "1" },
+    { name: "sb-x", value: "base64-a=b" },
+  ]);
+});

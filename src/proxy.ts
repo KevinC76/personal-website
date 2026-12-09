@@ -6,6 +6,7 @@ import {
   supabaseConfig,
 } from "@/lib/config";
 import { isProtectedAdminPath } from "@/lib/admin-path";
+import { capAuthCookie } from "@/lib/auth-cookies";
 
 function privateHeaders(response: NextResponse) {
   response.headers.set("Cache-Control", "private, no-store, max-age=0");
@@ -26,7 +27,7 @@ export async function proxy(request: NextRequest) {
           items.forEach(({ name, value }) => request.cookies.set(name, value));
           response = NextResponse.next({ request });
           items.forEach(({ name, value, options }) =>
-            response.cookies.set(name, value, options),
+            response.cookies.set(name, value, capAuthCookie(name, options)),
           );
           Object.entries(headers).forEach(([key, value]) =>
             response.headers.set(key, value),
