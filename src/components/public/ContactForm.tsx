@@ -1,6 +1,7 @@
 "use client";
 import { useState } from "react";
 import type { PortfolioContent } from "@/lib/content/schema";
+import { sendLetter } from "@/lib/letter";
 export default function ContactForm({
   content,
   disabled = false,
@@ -18,19 +19,11 @@ export default function ContactForm({
     const form = event.currentTarget;
     setStatus("sending");
     setError("");
-    const fields = new FormData(form);
     try {
-      const response = await fetch("/api/contact", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(Object.fromEntries(fields)),
-        signal: AbortSignal.timeout(20000),
-      });
-      if (!response.ok)
-        throw new Error(
-          (await response.json()).error ||
-            "Unable to send your letter. Please try again.",
-        );
+      await sendLetter(
+        new FormData(form),
+        process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY,
+      );
       setStatus("success");
       form.reset();
     } catch (err) {
