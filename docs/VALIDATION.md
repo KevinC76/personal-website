@@ -1,5 +1,19 @@
 # Validasi implementasi
 
+## Unduhan 3D lebih awal dan formulir Web3Forms — 22 Desember 2026
+
+Setelah intro baru online, 5 dari 24 kunjungan pertama yang disimulasikan ke situs live mendapat versi CSS karena berkas 3D (140 KB) baru diunduh setelah hydration dan hanya ditunggu 400 ms. Unduhan kini dimulai sebelum hydration, hanya bila intro akan diputar, dan ditunggu sampai 1 detik. Penyiapan 3D setelah berkas tiba tetap dibatasi 400 ms.
+
+| Emulasi jaringan, Pixel 7, 4 run | Versi 3D | Intro mulai setelah |
+| --- | ---: | ---: |
+| 4G 9 Mbps, 60 ms | 4/4 → 4/4 | sekitar 0,77 → 0,75 detik |
+| 4G lambat 4 Mbps, 100 ms | 0/4 → 4/4 | sekitar 1,45 → 1,50 detik |
+| 3G 1,6 Mbps, 150 ms | 0/4 → 3/4 | sekitar 2,72 → 3,36 detik |
+
+- Formulir kontak memakai Web3Forms dari browser bila `NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY` terisi. Jalur ini diuji dengan kunci palsu dan jawaban Web3Forms tiruan di desktop dan mobile; pengiriman sungguhan belum diuji.
+- Tes baru: unduhan 3D yang lambat beralih ke CSS satu kali, dan kunjungan tanpa intro tidak mengunduh kode 3D.
+- **80 tes browser** lulus di Chrome biasa dan di headless shell tanpa kartu grafis pada mode CPU latar belakang, beserta 27 tes unit/database.
+
 ## Intro koran sobek dengan zoom out — 22 Desember 2026
 
 Intro gumpalan diganti dengan sembilan sobekan koran yang jatuh satu per satu di atas dinding cetakan lama, sementara kamera mundur dari judul sampai lembar memenuhi layar. Durasi tetap 3,6 detik; sekali per tab, tombol lewati, reduced motion, dan tenggat renderer 400 ms tidak berubah. Cetakannya digambar dari tata letak halaman yang sedang tampil (`PagePrint.ts`), bukan dari tata letak buatan.

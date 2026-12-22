@@ -21,16 +21,24 @@ async function observeTurns(page: Page) {
       turns: { direction: string; duration: number }[];
     };
     state.turns = [];
-    // Not animationend: on a slow computer the scene is released first.
-    document.addEventListener("animationstart", (event) => {
-      if (!event.animationName.startsWith("newspaper-turn")) return;
-      const turn = (event.target as Element)
-        .getAnimations()
-        .find((a) => (a as CSSAnimation).animationName === event.animationName);
+    // Read as soon as the site starts a turn. Animation events depend on frames,
+    // which a slow computer can drop before the scene is released.
+    new MutationObserver((changes) => {
+      const paper = changes[0].target as HTMLElement;
+      const direction = paper.dataset.motion ?? "";
+      if (!["forward", "backward"].includes(direction)) return;
+      const turn = paper
+        .getAnimations({ subtree: true })
+        .find((a) =>
+          (a as CSSAnimation).animationName?.startsWith("newspaper-turn"),
+        );
       state.turns.push({
-        direction: event.animationName,
+        direction,
         duration: Number(turn?.effect?.getTiming().duration) / 1000,
       });
+    }).observe(document, {
+      attributeFilter: ["data-motion"],
+      subtree: true,
     });
   });
 }
@@ -375,6 +383,56 @@ test("HTML remains navigable without JavaScript", async ({
   await expect(page).toHaveURL(/\/projects$/);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   await context.close();
+});
+
+/** Holds back the 3D code only; the rest of the page loads normally. */
+async function holdIntroCode(page: Page, gate: Promise<void>) {
+  const requested: string[] = [];
+  await page.route(
+    (url) =>
+      url.pathname.startsWith("/_next/static/") && url.pathname.endsWith(".js"),
+    async (route) => {
+      const response = await route.fetch();
+      if ((await response.text()).includes("WEBGL_debug_renderer_info")) {
+        requested.push(route.request().url());
+        await gate;
+      }
+      await route.fulfill({ response }).catch(() => {
+        /* The page has closed. */
+      });
+    },
+  );
+  return requested;
+}
+
+test("a slow 3D download falls back once and cannot mount late", async ({
+  page,
+}) => {
+  let release: () => void = () => {};
+  const requested = await holdIntroCode(
+    page,
+    new Promise<void>((resolve) => {
+      release = resolve;
+    }),
+  );
+  try {
+    await page.goto("/", { waitUntil: "commit" });
+    await expect(scene(page)).toHaveAttribute("data-renderer", "css");
+  } finally {
+    release();
+  }
+  expect(requested).not.toHaveLength(0);
+  await page.waitForTimeout(300);
+  await expect(page.locator(".paper-canvas canvas")).toHaveCount(0);
+  await settled(page);
+});
+
+test("visits without an intro never download the 3D code", async ({ page }) => {
+  const requested = await holdIntroCode(page, Promise.resolve());
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/", { waitUntil: "networkidle" });
+  await expect(scene(page)).toBeHidden();
+  expect(requested).toHaveLength(0);
 });
 
 test("computers without a graphics card get the CSS version", async ({

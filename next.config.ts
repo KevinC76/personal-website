@@ -1,6 +1,9 @@
 import type { NextConfig } from "next";
 const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
 const supabaseOrigin = supabaseUrl ? new URL(supabaseUrl).origin : "";
+const letterOrigin = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY
+  ? "https://api.web3forms.com"
+  : "";
 const dev = process.env.NODE_ENV === "development";
 // Next inlines bootstrap scripts; nonces would force dynamic rendering and break the
 // tagged published-content cache, so scripts allow 'unsafe-inline' but no third-party hosts.
@@ -10,7 +13,7 @@ const contentSecurityPolicy = [
   "style-src 'self' 'unsafe-inline'",
   `img-src 'self' data: blob: ${supabaseOrigin}`,
   "font-src 'self'",
-  `connect-src 'self' ${supabaseOrigin}`,
+  `connect-src 'self' ${supabaseOrigin} ${letterOrigin}`,
   "worker-src 'self' blob:",
   "frame-src 'none'",
   "frame-ancestors 'none'",

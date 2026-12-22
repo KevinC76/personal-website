@@ -10,7 +10,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - **Colours, paper look, CSS animation:** `src/app/paper.css` (theme), `src/app/globals.css` (base and admin), `DESIGN.md` (rules)
 - **Opening animation:** `PaperIntro.ts` (3D scene and timing), `PaperTear.ts` (torn shapes), `PagePrint.ts` (what is printed on the paper), `Motion.tsx` (when it plays, skip, fallback), `paper-pull-back` and `paper-shard-land` in `paper.css` (version without WebGL)
 - **Page-turn animation:** `Motion.tsx` and `newspaper-turn-*` in `paper.css`
-- **Contact form or email:** `ContactForm.tsx`, `src/app/api/contact/route.ts`, `src/lib/contact*.ts`
+- **Contact form or email:** `ContactForm.tsx`, `src/lib/letter.ts` (Web3Forms or own mailer), `src/app/api/contact/route.ts`, `src/lib/contact*.ts`
 - **Login or admin access:** `src/proxy.ts`, `src/lib/supabase/admin.ts`, `src/lib/admin-path.ts`, `src/lib/auth-cookies.ts`
 - **Images missing on the live site:** uploaded images live in Supabase Storage. Check that the Supabase project is not paused before looking at the code.
 - **Database, security rules:** `supabase/migrations/`
@@ -73,6 +73,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - `content/private.ts`: loads the draft, admin only
 - `content/metadata.ts`: SEO metadata and structured data
 - `media.ts`: checks uploads and converts them to WebP
+- `letter.ts`: sends the contact form, to Web3Forms or to `/api/contact`
 - `contact.ts`, `contact-rules.ts`, `contact-limit.ts`: form validation, rate rules, database limiter
 - `admin-path.ts`: which paths need an admin
 - `auth-cookies.ts`: caps the lifetime of sign-in cookies
@@ -108,6 +109,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - `content.test.ts`: content rules, repository links, images, torn shapes
 - `database.test.ts`: database access rules, publishing, media, rate limit
 - `security.test.ts`: admin paths, client IP, contact limits, cookies
+- `letter.test.ts`: where the contact form is sent, and its error messages
 - `e2e/public.spec.ts`: public pages, projects, metadata, locked admin
 - `e2e/motion.spec.ts`: intro and page turns
 - `e2e/correspondence.spec.ts`: contact form and gold dust

@@ -18,6 +18,20 @@ import { pieceCenter, tornPieces } from "./PaperTear";
 const OPENED_KEY = "portfolio-newspaper-opened-v2";
 const PAGE_ORDER = ["/", "/projects", "/about"];
 const INTRO_MS = 3600;
+// How long the dark stage waits for the 3D file, and then for its first frame.
+const DOWNLOAD_MS = 1000;
+const SETUP_MS = 400;
+const loadIntro = () => import("./PaperIntro");
+// Start the download before hydration, but only when the boot script has
+// planned an intro: other visits never fetch the 3D code.
+const earlyIntro =
+  typeof document !== "undefined" &&
+  document.getElementById("paper-scene")?.dataset.motion === "preparing"
+    ? loadIntro()
+    : undefined;
+earlyIntro?.catch(() => {
+  /* Handled where the intro starts. */
+});
 const NavigationContext = createContext<(href: string) => void>(() => {});
 type Scene = HTMLDivElement & { paperWatchdog?: number };
 type Visit = { path: string; introStarted: number | null };
@@ -256,14 +270,14 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       paper.dataset.motion = "preparing";
       loadGrain();
       const run = generation;
-      const deadline = performance.now() + 400;
       let chosen = false;
       type Renderer = {
         render: (elapsed: number) => void;
         dispose: () => void;
       };
       const begin = (renderer?: Renderer) => {
-        if (chosen || !alive || run !== generation) {
+        // The watchdog has already shown the page: do not cover it again.
+        if (chosen || !alive || run !== generation || paper.dataset.expired) {
           renderer?.dispose();
           return;
         }
@@ -309,16 +323,11 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           tick();
         }
       };
-      later(() => begin(), 400);
-      void import("./PaperIntro")
+      later(() => begin(), DOWNLOAD_MS);
+      void (earlyIntro ?? loadIntro())
         .then(({ createPaperIntro }) => {
-          if (
-            chosen ||
-            !alive ||
-            run !== generation ||
-            performance.now() > deadline
-          )
-            return;
+          if (chosen || !alive || run !== generation) return;
+          const deadline = performance.now() + SETUP_MS;
           const host = paper.querySelector<HTMLDivElement>(".paper-canvas");
           if (!host) {
             begin();
