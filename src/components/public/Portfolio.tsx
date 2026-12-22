@@ -227,15 +227,29 @@ function ProjectStory({
           <p className="font-headline italic text-xl my-6 leading-relaxed">
             {project.summary}
           </p>
-          {full ? (
+          {full && (
             <p className="eyebrow border-t border-white/20 pt-4">
               {project.outcome}
             </p>
-          ) : (
-            <Link href="/projects" className="text-link">
-              {content.labels.projectStoryLink} <EditorialArrow />
-            </Link>
           )}
+          <div className={`flex flex-wrap gap-6 ${full ? "mt-6" : ""}`}>
+            {!full && (
+              <Link href="/projects" className="text-link">
+                {content.labels.projectStoryLink} <EditorialArrow />
+              </Link>
+            )}
+            {project.repositoryUrl && (
+              <a
+                href={project.repositoryUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${content.labels.repositoryLink}: ${project.title}`}
+                className="text-link"
+              >
+                {content.labels.repositoryLink} <EditorialArrow />
+              </a>
+            )}
+          </div>
         </div>
       </div>
       {full && (
