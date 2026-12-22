@@ -1,5 +1,18 @@
 # Validasi implementasi
 
+## Intro koran sobek dengan zoom out — 22 Desember 2026
+
+Intro gumpalan diganti dengan sembilan sobekan koran yang jatuh satu per satu di atas dinding cetakan lama, sementara kamera mundur dari judul sampai lembar memenuhi layar. Durasi tetap 3,6 detik; sekali per tab, tombol lewati, reduced motion, dan tenggat renderer 400 ms tidak berubah. Cetakannya digambar dari tata letak halaman yang sedang tampil (`PagePrint.ts`), bukan dari tata letak buatan.
+
+- **74 tes browser Chromium desktop/Pixel 7 lulus**, beserta 23 tes unit/database, lint, format, typecheck, dan production build demo.
+- Tes baru membandingkan cetakan dengan halaman asli di `/`, `/projects`, dan `/about` per petak 24 px, di atas foto pertama. Versi awal tes memakai rata-rata seluruh layar dan meloloskan kata "hands-on" yang tercetak bertumpuk di mobile; karena itu diganti dengan petak terburuk.
+- Pergeseran judul utama antara cetakan dan halaman: paling besar 0,25 px pada sampel yang diukur.
+- Warna kertas di layar diukur pada tujuh saat selama intro dan setelah selesai (desktop, Pixel 7, versi CSS): warna terbanyak selalu dalam rentang `#e6d5b6`, sama dengan halaman. Sebelumnya cahaya hangat membuatnya sekitar `#e6cea2` sampai sobekan menutup.
+- Waktu memilih renderer setelah hydration, empat run per kasus: sekitar 65–135 ms Pixel 7, 180–395 ms Pixel 7 dengan CPU 4× lebih lambat, 95–165 ms desktop. Semua 24 run memakai WebGL. Perangkat yang lebih lambat dari itu mendapat versi CSS.
+- p95 interval RAF intro 16,7–16,8 ms; satu frame terpanjang 133–350 ms, dua run per perangkat.
+- WebKit Playwright (desktop dan emulasi iPhone 13): cetakan dan halaman diperiksa secara visual tanpa error konsol. `/projects` dan `/about` memakai WebGL; `/` desktop dan mobile memakai versi CSS. Rangkaian tes lengkap tidak dijalankan di WebKit.
+- Belum diuji pada ponsel fisik.
+
 ## Gumpalan tetap di tengah dan tepi page turn — 13 November 2026
 
 Rekaman production build sebelum perubahan memperlihatkan intro CSS dimulai lebih dahulu, lalu berubah menjadi WebGL di tengah gerakan (sekitar 245 → 443 ms). Transisi halaman juga menggeser engsel 8–14 vw dari tepi layar, sementara opacity halaman tujuan turun ke 0,72. Kombinasi ini menimbulkan lompatan bentuk dan celah margin yang lebih terang.

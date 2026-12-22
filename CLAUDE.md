@@ -1,5 +1,7 @@
 # Project context
 
+**Always read `index.md` first.** It lists every file and folder and where to look for each kind of task. Go straight to the files it names; search the repo only when it does not answer the question. When you add, move, rename or delete a file, update `index.md` in the same change.
+
 Personal portfolio for Kevin Chiputra in a newspaper/editorial design. Mobile-first, restrained tactile motion, low resource use, and SEO are priorities.
 
 ## Stack

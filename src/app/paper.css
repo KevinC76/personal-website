@@ -326,7 +326,6 @@
 }
 .paper-intro-backdrop,
 .paper-canvas,
-.paper-knot,
 .paper-fallback,
 .paper-intro-caption,
 .paper-dust,
@@ -339,7 +338,6 @@
   :is(
     .paper-intro-backdrop,
     .paper-canvas,
-    .paper-knot,
     .paper-fallback,
     .paper-intro-caption,
     .paper-dust,
@@ -348,21 +346,9 @@
   display: block;
 }
 .paper-scene[data-motion="preparing"]
-  :is(.paper-intro-backdrop, .paper-knot, .paper-intro-caption, .paper-skip) {
+  :is(.paper-intro-backdrop, .paper-intro-caption, .paper-skip) {
   display: block;
   animation: none;
-}
-.paper-knot {
-  position: absolute;
-  inset: 0;
-  background: url("/paper-crumpled.webp") center / auto 100% no-repeat;
-  pointer-events: none;
-}
-.paper-scene[data-motion="opening"] .paper-knot {
-  animation: knot-unfold 3600ms both;
-}
-.paper-scene[data-motion="opening"][data-renderer="webgl"] .paper-knot {
-  animation: knot-to-mesh 160ms both;
 }
 .paper-intro-backdrop {
   position: absolute;
@@ -373,17 +359,7 @@
     #29251f 42%,
     #181612 100%
   );
-  animation: intro-dissolve 3600ms var(--intro-delay) both;
-}
-.paper-intro-backdrop::after {
-  content: "";
-  position: absolute;
-  width: 32%;
-  height: 7%;
-  left: 34%;
-  top: 65%;
-  background: radial-gradient(ellipse, #0008, transparent 70%);
-  animation: paper-ground-shadow 3600ms var(--intro-delay) both;
+  animation: intro-backdrop 3600ms var(--intro-delay) both;
 }
 .paper-canvas {
   position: absolute;
@@ -415,28 +391,31 @@
 }
 .paper-fallback {
   position: absolute;
-  inset: -1px;
-  background: #e8d8b7;
-  box-shadow: 12px 24px 60px #0006;
-  transform-origin: center;
-  animation: newspaper-uncrumple 3600ms var(--intro-delay) both;
-  overflow: hidden;
+  inset: 0;
+  transform-origin: 38% 42%;
+  animation: paper-pull-back 3600ms var(--intro-delay) both;
 }
-.paper-scene[data-renderer="webgl"] .paper-fallback {
-  visibility: hidden;
+.paper-scene[data-motion="opening"][data-renderer="webgl"] .paper-fallback {
+  display: none;
 }
-.paper-creases {
+.paper-shard {
   position: absolute;
   inset: 0;
-  background: repeating-conic-gradient(
-    from 17deg at 45% 48%,
-    #30251b50 0deg,
-    #fff5d850 16deg,
-    #30251b35 34deg,
-    transparent 55deg
-  );
-  animation: crease-release 3600ms var(--intro-delay) both;
-  mix-blend-mode: multiply;
+  filter: drop-shadow(0 0 1px #fff6e2) drop-shadow(5px 9px 9px #0008);
+  animation: paper-shard-land 520ms
+    calc(var(--intro-delay) + var(--order) * 145ms) both;
+}
+.paper-shard > div {
+  position: absolute;
+  inset: 0;
+  background: #e6d5b6;
+}
+/* A print of the real page, covering the simple sheet underneath. */
+.paper-shard > div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--page-print, none) center / 100% 100% no-repeat;
 }
 .paper-print {
   height: 100%;
@@ -526,7 +505,6 @@
 .paper-dust {
   position: absolute;
   inset: 0;
-  animation: intro-caption 3600ms var(--intro-delay) both;
 }
 .paper-dust i {
   position: absolute;
@@ -575,7 +553,7 @@
   inset: 0 -1px;
   overflow: hidden;
   backface-visibility: hidden;
-  background: #e8d8b7;
+  background: #e6d5b6;
   outline: 1px solid #9e886740;
 }
 .paper-leaf-face > .paper-print {
@@ -691,68 +669,47 @@
   animation: ink-crease 700ms ease-out both;
 }
 
-@keyframes knot-to-mesh {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-@keyframes knot-unfold {
+@keyframes paper-pull-back {
   0%,
-  14% {
+  4% {
     opacity: 1;
-    transform: scale(1);
+    transform: scale(2.4) rotate(3deg);
+    animation-timing-function: cubic-bezier(0.7, 0, 0.2, 1);
   }
-  26%,
-  100% {
-    opacity: 0;
-    transform: scale(1.15);
-  }
-}
-@keyframes newspaper-uncrumple {
-  0%,
-  14% {
-    opacity: 0;
-    transform: scale(0.18, 0.22);
-    clip-path: polygon(
-      15% 8%,
-      75% 0,
-      100% 24%,
-      90% 78%,
-      65% 100%,
-      12% 90%,
-      0 50%
-    );
-  }
-  26% {
-    opacity: 1;
-    transform: scale(0.4, 0.45);
-    clip-path: polygon(
-      10% 6%,
-      80% 0,
-      100% 18%,
-      94% 82%,
-      75% 100%,
-      8% 94%,
-      0 30%
-    );
-  }
-  65% {
-    opacity: 1;
-    transform: scale(0.88, 0.88);
-    clip-path: polygon(1% 1%, 97% 0, 100% 2%, 99% 98%, 98% 100%, 1% 99%, 0 2%);
-  }
+  78%,
   89% {
     opacity: 1;
-    transform: scale(1);
-    clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 100% 100%, 0 100%, 0 0);
+    transform: none;
   }
   100% {
     opacity: 0;
-    transform: scale(1);
-    clip-path: polygon(0 0, 100% 0, 100% 0, 100% 100%, 100% 100%, 0 100%, 0 0);
+    transform: none;
+  }
+}
+@keyframes paper-shard-land {
+  0% {
+    opacity: 0;
+    transform: translate(var(--from-x), var(--from-y)) rotate(var(--spin))
+      scale(1.9);
+    animation-timing-function: cubic-bezier(0.5, 0, 0.9, 0.6);
+  }
+  20% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+/* Gone before the paper dissolves; otherwise its darkness shows through. */
+@keyframes intro-backdrop {
+  0%,
+  78% {
+    opacity: 1;
+  }
+  86%,
+  100% {
+    opacity: 0;
   }
 }
 @keyframes intro-dissolve {
@@ -765,27 +722,12 @@
   }
 }
 @keyframes intro-caption {
-  0%,
-  12%,
-  55% {
+  0% {
     opacity: 1;
   }
-  76%,
+  12%,
   100% {
     opacity: 0;
-  }
-}
-@keyframes crease-release {
-  0%,
-  15% {
-    opacity: 1;
-  }
-  65% {
-    opacity: 0.45;
-  }
-  89%,
-  100% {
-    opacity: 0.06;
   }
 }
 @keyframes paper-mote {
@@ -799,22 +741,6 @@
   100% {
     opacity: 0;
     transform: translate(calc((var(--i) - 5) * 8px), -70px) scale(0);
-  }
-}
-@keyframes paper-ground-shadow {
-  0%,
-  12% {
-    opacity: 0.5;
-    transform: scale(0.6);
-  }
-  40% {
-    opacity: 0.7;
-    transform: translateY(30px) scale(1.1, 0.7);
-  }
-  75%,
-  100% {
-    opacity: 0;
-    transform: translateY(60px) scale(2, 0.4);
   }
 }
 @keyframes newspaper-cover {
