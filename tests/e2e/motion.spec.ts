@@ -21,12 +21,16 @@ async function observeTurns(page: Page) {
       turns: { direction: string; duration: number }[];
     };
     state.turns = [];
-    document.addEventListener("animationend", (event) => {
-      if (event.animationName.startsWith("newspaper-turn"))
-        state.turns.push({
-          direction: event.animationName,
-          duration: event.elapsedTime,
-        });
+    // Not animationend: on a slow computer the scene is released first.
+    document.addEventListener("animationstart", (event) => {
+      if (!event.animationName.startsWith("newspaper-turn")) return;
+      const turn = (event.target as Element)
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === event.animationName);
+      state.turns.push({
+        direction: event.animationName,
+        duration: Number(turn?.effect?.getTiming().duration) / 1000,
+      });
     });
   });
 }
