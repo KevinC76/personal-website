@@ -192,6 +192,18 @@ export function createPaperIntro({ host, mobile, onError }: Options) {
     powerPreference: "low-power",
   });
   if (!context) throw new Error("WebGL 2 unavailable");
+  // Without a graphics card the processor draws the scene and the page freezes,
+  // "Skip intro" included. Those computers get the lighter CSS version.
+  const info = context.getExtension("WEBGL_debug_renderer_info");
+  const gpu = String(
+    context.getParameter(
+      info ? info.UNMASKED_RENDERER_WEBGL : context.RENDERER,
+    ),
+  );
+  if (/swiftshader|llvmpipe|softpipe|software|basic render/i.test(gpu)) {
+    context.getExtension("WEBGL_lose_context")?.loseContext();
+    throw new Error("WebGL runs without a graphics card");
+  }
   let disposed = false;
   const cleanups: (() => void)[] = [
     () => context.getExtension("WEBGL_lose_context")?.loseContext(),

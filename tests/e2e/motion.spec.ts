@@ -36,13 +36,28 @@ test("intro finishes once per session and releases the renderer", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // Stages can be shorter than the gap between two polls, so record them all.
+  await page.addInitScript(() => {
+    const stages: string[] = [];
+    Object.assign(window, { stages });
+    new MutationObserver(() => {
+      const stage = document.getElementById("paper-scene")?.dataset.stage ?? "";
+      if (stage && stages.at(-1) !== stage) stages.push(stage);
+    }).observe(document, {
+      attributeFilter: ["data-stage"],
+      childList: true,
+      subtree: true,
+    });
+  });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(scene(page)).toHaveAttribute("data-motion", "opening");
   await expect(scene(page)).toHaveAttribute("data-renderer", /css|webgl/);
-  await expect(scene(page)).toHaveAttribute("data-stage", "flat", {
-    timeout: 4000,
-  });
   await settled(page);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { stages: string[] }).stages,
+    ),
+  ).toEqual(["torn", "assembling", "flat", "revealing"]);
   expect(
     await page.evaluate(
       () =>
@@ -231,16 +246,18 @@ for (const pathname of ["/", "/projects", "/about"]) {
     ]);
     // The worst small tile, so one misplaced word cannot hide in the average.
     const size = 24;
-    let worst = 0;
+    let worst = { difference: 0, left: 0, top: 0 };
     for (let top = 0; top + size <= height; top += size)
       for (let left = 0; left + size <= width; left += size) {
         let sum = 0;
         for (let y = top; y < top + size; y++)
           for (let x = left; x < left + size; x++)
             sum += Math.abs(live[y * width + x] - printed[y * width + x]);
-        worst = Math.max(worst, sum / size ** 2);
+        const difference = sum / size ** 2;
+        if (difference > worst.difference) worst = { difference, left, top };
       }
-    expect(worst).toBeLessThan(12);
+    // Linux text rendering alone scores 12; one misprinted word scores 17.
+    expect(worst.difference, JSON.stringify(worst)).toBeLessThan(15);
   });
 }
 
@@ -356,23 +373,33 @@ test("HTML remains navigable without JavaScript", async ({
   await context.close();
 });
 
+test("computers without a graphics card get the CSS version", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      const UNMASKED_RENDERER_WEBGL = 0x9246;
+      return name === UNMASKED_RENDERER_WEBGL
+        ? "ANGLE (Google, Vulkan (SwiftShader Device))"
+        : original.call(this, name);
+    };
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(scene(page)).toHaveAttribute("data-renderer", "css");
+  await skip(page);
+});
+
 test("context loss releases a running 3D renderer", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(scene(page)).toHaveAttribute("data-renderer", /css|webgl/);
-  // Low-powered CI agents may intentionally hit the 400 ms fallback deadline.
-  await expect
-    .poll(
-      async () =>
-        page.locator(".paper-canvas canvas").count() ||
-        (await scene(page).getAttribute("data-stage")) === "flat",
-    )
-    .toBeTruthy();
-  const canvas = page.locator(".paper-canvas canvas");
-  if (await canvas.count()) {
-    await canvas.evaluate((el) =>
-      el.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
-    );
-  }
+  // Slow computers, and those without a graphics card, have no 3D to lose.
+  if ((await scene(page).getAttribute("data-renderer")) === "webgl")
+    await page
+      .locator(".paper-canvas canvas")
+      .evaluate((el) =>
+        el.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
+      );
   await settled(page);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });

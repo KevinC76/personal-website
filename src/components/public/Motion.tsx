@@ -53,7 +53,8 @@ const SHARDS = tornPieces(6)
   })
   .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
   .map(({ piece, x, y }, order) => ({
-    clipPath: `polygon(${piece.map(([px, py]) => `${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%`).join(",")})`,
+    // Shared by the piece, its pale torn edge and its shadow.
+    tear: `polygon(${piece.map(([px, py]) => `${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%`).join(",")})`,
     style: {
       "--order": order,
       "--from-x": `${Math.round(x * 70)}%`,
@@ -180,6 +181,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       delete paper.dataset.renderer;
       delete paper.dataset.stage;
       delete paper.dataset.direction;
+      delete paper.dataset.printed;
       paper.style.removeProperty("--page-print");
       delete root.dataset.turning;
       if (complete && lastVisit.current) lastVisit.current.introStarted = null;
@@ -276,6 +278,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             const width = Math.min(1920, paper.clientWidth * 1.5);
             const print = printPage(width).canvas.toDataURL("image/jpeg", 0.86);
             paper.style.setProperty("--page-print", `url("${print}")`);
+            paper.dataset.printed = "true";
           } catch {
             /* The simple printed sheet underneath is shown instead. */
           }
@@ -429,9 +432,13 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
             </div>
             <div className="paper-canvas" />
             <div className="paper-fallback">
-              {SHARDS.map(({ clipPath, style }, i) => (
-                <div key={i} className="paper-shard" style={style}>
-                  <div style={{ clipPath }}>
+              {SHARDS.map(({ tear, style }, i) => (
+                <div
+                  key={i}
+                  className="paper-shard"
+                  style={{ ...style, "--tear": tear } as React.CSSProperties}
+                >
+                  <div>
                     <PaperPrint />
                   </div>
                 </div>

@@ -401,14 +401,33 @@
 .paper-shard {
   position: absolute;
   inset: 0;
-  filter: drop-shadow(0 0 1px #fff6e2) drop-shadow(5px 9px 9px #0008);
   animation: paper-shard-land 520ms
     calc(var(--intro-delay) + var(--order) * 145ms) both;
 }
-.paper-shard > div {
+/* Plain shapes, not blurred filters: this version runs on weak computers. */
+.paper-shard > div,
+.paper-shard::before,
+.paper-shard::after {
+  content: "";
   position: absolute;
   inset: 0;
+  clip-path: var(--tear);
+}
+.paper-shard > div {
   background: #e6d5b6;
+}
+.paper-shard::before {
+  z-index: -1;
+  background: #fff6e2;
+  transform: translate(1.5px, 2px);
+}
+.paper-shard::after {
+  z-index: -2;
+  background: #0005;
+  transform: translate(6px, 9px);
+}
+.paper-scene[data-printed] .paper-fallback .paper-print {
+  display: none;
 }
 /* A print of the real page, covering the simple sheet underneath. */
 .paper-shard > div::after {
