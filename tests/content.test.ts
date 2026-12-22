@@ -9,6 +9,7 @@ import {
 } from "../src/lib/content/schema";
 import { contactSchema, escapeHtml } from "../src/lib/contact";
 import { normalizeImage } from "../src/lib/media";
+import { tornPieces } from "../src/components/public/PaperTear";
 test("seed validates and empty projects are supported", () => {
   assert.equal(portfolioSchema.safeParse(defaultContent).success, true);
   assert.equal(
@@ -115,4 +116,19 @@ test("small images are not enlarged and SVG / corrupt / oversized data is reject
   );
   await assert.rejects(() => normalizeImage(Buffer.from("not an image")));
   await assert.rejects(() => normalizeImage(Buffer.alloc(5 * 1024 * 1024 + 1)));
+});
+test("torn pieces cover the whole page without overlapping", () => {
+  for (const detail of [6, 14, 26]) {
+    const pieces = tornPieces(detail);
+    const areas = pieces.map((piece) =>
+      piece.reduce((sum, [x, y], i) => {
+        const [nx, ny] = piece[(i + 1) % piece.length];
+        return sum + (x * ny - nx * y) / 2;
+      }, 0),
+    );
+    assert.equal(pieces.length, 9);
+    assert.ok(areas.every((area) => area > 0.04));
+    assert.ok(Math.abs(areas.reduce((a, b) => a + b) - 1) < 1e-9);
+    assert.deepEqual(tornPieces(detail), pieces);
+  }
 });

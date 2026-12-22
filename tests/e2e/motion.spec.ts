@@ -1,4 +1,5 @@
 import { expect, test, type Page } from "@playwright/test";
+import sharp from "sharp";
 
 const nav = (page: Page, name: string) =>
   page
@@ -20,12 +21,16 @@ async function observeTurns(page: Page) {
       turns: { direction: string; duration: number }[];
     };
     state.turns = [];
-    document.addEventListener("animationend", (event) => {
-      if (event.animationName.startsWith("newspaper-turn"))
-        state.turns.push({
-          direction: event.animationName,
-          duration: event.elapsedTime,
-        });
+    // Not animationend: on a slow computer the scene is released first.
+    document.addEventListener("animationstart", (event) => {
+      if (!event.animationName.startsWith("newspaper-turn")) return;
+      const turn = (event.target as Element)
+        .getAnimations()
+        .find((a) => (a as CSSAnimation).animationName === event.animationName);
+      state.turns.push({
+        direction: event.animationName,
+        duration: Number(turn?.effect?.getTiming().duration) / 1000,
+      });
     });
   });
 }
@@ -35,13 +40,28 @@ test("intro finishes once per session and releases the renderer", async ({
 }) => {
   const errors: string[] = [];
   page.on("pageerror", (error) => errors.push(error.message));
+  // Stages can be shorter than the gap between two polls, so record them all.
+  await page.addInitScript(() => {
+    const stages: string[] = [];
+    Object.assign(window, { stages });
+    new MutationObserver(() => {
+      const stage = document.getElementById("paper-scene")?.dataset.stage ?? "";
+      if (stage && stages.at(-1) !== stage) stages.push(stage);
+    }).observe(document, {
+      attributeFilter: ["data-stage"],
+      childList: true,
+      subtree: true,
+    });
+  });
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(scene(page)).toHaveAttribute("data-motion", "opening");
   await expect(scene(page)).toHaveAttribute("data-renderer", /css|webgl/);
-  await expect(scene(page)).toHaveAttribute("data-stage", "flat", {
-    timeout: 4000,
-  });
   await settled(page);
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { stages: string[] }).stages,
+    ),
+  ).toEqual(["torn", "assembling", "flat", "revealing"]);
   expect(
     await page.evaluate(
       () =>
@@ -103,7 +123,7 @@ for (const pathname of ["/about", "/projects"]) {
     await expect(scene(page)).toHaveAttribute("data-motion", "opening");
     const title = await page.getByRole("heading", { level: 1 }).textContent();
     await expect(
-      page.locator(".paper-fallback .paper-print-headline"),
+      page.locator(".paper-fallback .paper-print-headline").first(),
     ).toHaveText(title!);
     await page.keyboard.press("Escape");
     await settled(page);
@@ -174,6 +194,76 @@ test("unavailable WebGL completes the CSS fallback", async ({ page }) => {
   await settled(page);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
+
+for (const pathname of ["/", "/projects", "/about"]) {
+  test(`the opening newspaper has the same layout as ${pathname}`, async ({
+    page,
+  }) => {
+    // Without WebGL the print is readable as an image; both versions share it.
+    await page.addInitScript(() => {
+      const original = HTMLCanvasElement.prototype.getContext;
+      HTMLCanvasElement.prototype.getContext = function (
+        this: HTMLCanvasElement,
+        ...args: Parameters<typeof original>
+      ) {
+        if (String(args[0]).startsWith("webgl")) return null;
+        return original.apply(this, args);
+      } as typeof original;
+    });
+    await page.goto(pathname);
+    await expect(scene(page)).toHaveAttribute("data-motion", "opening");
+    const print = await scene(page).evaluate((el) =>
+      el.style.getPropertyValue("--page-print"),
+    );
+    await settled(page);
+    // Photos may still be loading when the page is printed; compare above them.
+    const { width, height, full } = await page.evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      full: innerHeight,
+      height: Math.floor(
+        Math.min(
+          innerHeight,
+          ...Array.from(
+            document.querySelectorAll(".editorial-picture"),
+            (el) => el.getBoundingClientRect().top - 8,
+          ),
+        ),
+      ),
+    }));
+    const compare = async (image: Buffer) =>
+      sharp(
+        await sharp(image)
+          .resize({ width, height: full, fit: "fill" })
+          .png()
+          .toBuffer(),
+      )
+        .extract({ left: 0, top: 0, width, height })
+        .greyscale()
+        .blur(2)
+        .raw()
+        .toBuffer();
+    const base64 = print.match(/base64,([^"]+)/)?.[1];
+    expect(base64).toBeTruthy();
+    const [printed, live] = await Promise.all([
+      compare(Buffer.from(base64!, "base64")),
+      compare(await page.screenshot()),
+    ]);
+    // The worst small tile, so one misplaced word cannot hide in the average.
+    const size = 24;
+    let worst = { difference: 0, left: 0, top: 0 };
+    for (let top = 0; top + size <= height; top += size)
+      for (let left = 0; left + size <= width; left += size) {
+        let sum = 0;
+        for (let y = top; y < top + size; y++)
+          for (let x = left; x < left + size; x++)
+            sum += Math.abs(live[y * width + x] - printed[y * width + x]);
+        const difference = sum / size ** 2;
+        if (difference > worst.difference) worst = { difference, left, top };
+      }
+    // Linux text rendering alone scores 12; one misprinted word scores 17.
+    expect(worst.difference, JSON.stringify(worst)).toBeLessThan(15);
+  });
+}
 
 test("slow renderer stays on fallback and cannot mount late", async ({
   page,
@@ -287,23 +377,33 @@ test("HTML remains navigable without JavaScript", async ({
   await context.close();
 });
 
+test("computers without a graphics card get the CSS version", async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const original = WebGL2RenderingContext.prototype.getParameter;
+    WebGL2RenderingContext.prototype.getParameter = function (name) {
+      const UNMASKED_RENDERER_WEBGL = 0x9246;
+      return name === UNMASKED_RENDERER_WEBGL
+        ? "ANGLE (Google, Vulkan (SwiftShader Device))"
+        : original.call(this, name);
+    };
+  });
+  await page.goto("/", { waitUntil: "domcontentloaded" });
+  await expect(scene(page)).toHaveAttribute("data-renderer", "css");
+  await skip(page);
+});
+
 test("context loss releases a running 3D renderer", async ({ page }) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await expect(scene(page)).toHaveAttribute("data-renderer", /css|webgl/);
-  // Low-powered CI agents may intentionally hit the 400 ms fallback deadline.
-  await expect
-    .poll(
-      async () =>
-        page.locator(".paper-canvas canvas").count() ||
-        (await scene(page).getAttribute("data-stage")) === "flat",
-    )
-    .toBeTruthy();
-  const canvas = page.locator(".paper-canvas canvas");
-  if (await canvas.count()) {
-    await canvas.evaluate((el) =>
-      el.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
-    );
-  }
+  // Slow computers, and those without a graphics card, have no 3D to lose.
+  if ((await scene(page).getAttribute("data-renderer")) === "webgl")
+    await page
+      .locator(".paper-canvas canvas")
+      .evaluate((el) =>
+        el.dispatchEvent(new Event("webglcontextlost", { cancelable: true })),
+      );
   await settled(page);
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
 });
@@ -407,7 +507,7 @@ test("a turning newspaper keeps the outgoing edition and bends connected faces",
   ).toBe(0);
 });
 
-test("opening holds a centered crumple until the renderer is chosen", async ({
+test("opening holds the dark stage until the renderer is chosen", async ({
   page,
 }) => {
   let allowScripts: () => void = () => {};
@@ -439,11 +539,11 @@ test("opening holds a centered crumple until the renderer is chosen", async ({
   try {
     await page.goto("/", { waitUntil: "commit" });
     await expect(scene(page)).toHaveAttribute("data-motion", "preparing");
-    await expect(page.locator(".paper-knot")).toBeVisible();
+    await expect(page.locator(".paper-intro-backdrop")).toBeVisible();
     await expect(page.locator(".paper-fallback")).toBeHidden();
     await page.waitForTimeout(250);
     await expect(scene(page)).toHaveAttribute("data-motion", "preparing");
-    await expect(page.locator(".paper-knot")).toHaveCSS("transform", "none");
+    await expect(page.locator(".paper-intro-caption")).toBeVisible();
   } finally {
     allowScripts();
   }

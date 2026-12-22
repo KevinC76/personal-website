@@ -11,7 +11,9 @@ import {
   type ComponentProps,
 } from "react";
 import { installPaperScroll } from "./PaperScroll";
+import { loadGrain, printPage } from "./PagePrint";
 import { installPaperMagic } from "./PaperMagic";
+import { pieceCenter, tornPieces } from "./PaperTear";
 
 const OPENED_KEY = "portfolio-newspaper-opened-v2";
 const PAGE_ORDER = ["/", "/projects", "/about"];
@@ -42,6 +44,25 @@ function PaperPrint() {
     </div>
   );
 }
+
+// The same tear pattern as the 3D scene, for browsers without WebGL 2.
+const SHARDS = tornPieces(6)
+  .map((piece) => {
+    const [x, y] = pieceCenter(piece);
+    return { piece, x: x - 0.5, y: y - 0.5 };
+  })
+  .sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))
+  .map(({ piece, x, y }, order) => ({
+    // Shared by the piece, its pale torn edge and its shadow.
+    tear: `polygon(${piece.map(([px, py]) => `${(px * 100).toFixed(1)}% ${(py * 100).toFixed(1)}%`).join(",")})`,
+    style: {
+      "--order": order,
+      "--from-x": `${Math.round(x * 70)}%`,
+      "--from-y": `${Math.round(y * 70)}%`,
+      "--spin": `${(order % 2 ? 1 : -1) * (9 + (order % 3) * 5)}deg`,
+      transformOrigin: `${Math.round((x + 0.5) * 100)}% ${Math.round((y + 0.5) * 100)}%`,
+    } as React.CSSProperties,
+  }));
 
 // Connected CSS hinges approximate a curved leaf. Each face is a clipped slice
 // of the same decorative print; the accessible page is never duplicated.
@@ -160,6 +181,8 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       delete paper.dataset.renderer;
       delete paper.dataset.stage;
       delete paper.dataset.direction;
+      delete paper.dataset.printed;
+      paper.style.removeProperty("--page-print");
       delete root.dataset.turning;
       if (complete && lastVisit.current) lastVisit.current.introStarted = null;
       if (paper.contains(document.activeElement))
@@ -228,9 +251,10 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       !reduced.matches &&
       !document.hidden
     ) {
-      // Hold one centered crumple while choosing a renderer. The unfolding
+      // Hold the dark stage while choosing a renderer. The assembly
       // clock starts only once, after that decision; no mid-animation swap.
       paper.dataset.motion = "preparing";
+      loadGrain();
       const run = generation;
       const deadline = performance.now() + 400;
       let chosen = false;
@@ -249,15 +273,25 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
         disposeRenderer = renderer?.dispose;
         clearTimeout(paper.paperWatchdog);
         paper.style.setProperty("--intro-delay", "0ms");
+        if (!renderer) {
+          try {
+            const width = Math.min(1920, paper.clientWidth * 1.5);
+            const print = printPage(width).canvas.toDataURL("image/jpeg", 0.86);
+            paper.style.setProperty("--page-print", `url("${print}")`);
+            paper.dataset.printed = "true";
+          } catch {
+            /* The simple printed sheet underneath is shown instead. */
+          }
+        }
         paper.dataset.renderer = renderer ? "webgl" : "css";
-        paper.dataset.stage = "crumpled";
+        paper.dataset.stage = "torn";
         paper.dataset.motion = "opening";
         later(() => {
-          paper.dataset.stage = "unfolding";
-        }, 500);
+          paper.dataset.stage = "assembling";
+        }, 170);
         later(() => {
           paper.dataset.stage = "flat";
-        }, 2500);
+        }, 2800);
         later(() => {
           paper.dataset.stage = "revealing";
         }, 3200);
@@ -293,8 +327,6 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           try {
             const renderer = createPaperIntro({
               host,
-              title,
-              headline,
               mobile,
               onError: () => release(),
             });
@@ -398,11 +430,19 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
               <span>✦</span>
               <p>A new edition unfolds</p>
             </div>
-            <div className="paper-knot" />
             <div className="paper-canvas" />
             <div className="paper-fallback">
-              <PaperPrint />
-              <div className="paper-creases" />
+              {SHARDS.map(({ tear, style }, i) => (
+                <div
+                  key={i}
+                  className="paper-shard"
+                  style={{ ...style, "--tear": tear } as React.CSSProperties}
+                >
+                  <div>
+                    <PaperPrint />
+                  </div>
+                </div>
+              ))}
             </div>
             <div className="paper-dust">
               {Array.from({ length: 12 }, (_, i) => (
