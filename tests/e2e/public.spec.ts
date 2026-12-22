@@ -46,6 +46,30 @@ test("public pages, metadata, keyboard and history", async ({ page }) => {
   ).toBe(true);
   expect(errors).toEqual([]);
 });
+test("project stories show their image and repository link", async ({
+  page,
+}) => {
+  test.skip(process.env.TEST_CONNECTED === "true", "Checks the demo seed.");
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.goto("/projects");
+  const stories = page.locator("article");
+  await expect(stories).toHaveCount(3);
+  for (const [index, repo] of [
+    "personal-website",
+    "hexframe",
+    "myPal",
+  ].entries()) {
+    const story = stories.nth(index);
+    await expect(
+      story.getByRole("link", { name: /^View Repository/ }),
+    ).toHaveAttribute("href", `https://github.com/KevinC76/${repo}`);
+    const image = story.locator("img");
+    await image.scrollIntoViewIfNeeded();
+    await expect
+      .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
+      .toBeGreaterThan(0);
+  }
+});
 test("CMS routes remain locked for anonymous visitors", async ({
   page,
   request,

@@ -230,7 +230,50 @@
       "outcome": "A newspaper-inspired portfolio bringing together product thinking, engineering, and editorial design.",
       "image": "project-one",
       "imageAlt": "Kevin Chiputra Newspaper — personal website screenshot",
-      "imageLeft": true
+      "imageLeft": true,
+      "repositoryUrl": "https://github.com/KevinC76/personal-website"
+    },
+    {
+      "id": "hexframe",
+      "label": "Case Study 02",
+      "title": "HEXFRAME — A Hex-Grid Mech Tactics Game",
+      "year": "2026",
+      "tags": ["Next.js", "React Three Fiber", "Socket.IO", "PostgreSQL"],
+      "summary": "An original two-player tactics game for the browser, where squads of 3D mechs fight over beacons and data cores, and every action costs time.",
+      "body": [
+        "Two players meet with nothing more than a room code: no login and no accounts. The room's creator chooses one of three battlefields, a squad size from 3v3 to 5v5, and one of three objective modes. A shared Timeline then decides who acts next.",
+        "Before the match, each player picks mechs in the Hangar, with a rotating 3D preview of every model, and builds a nine-card Tactics deck. By default the terrain is generated anew for every match, and it is always mirrored so neither side starts ahead.",
+        "The rules live in a pure TypeScript engine with seeded dice. The server has the final word: browsers send commands, and the server checks them, rolls the dice and broadcasts the result. The board, the combat effects and the tumbling ten-sided dice are drawn with React Three Fiber.",
+        "HEXFRAME is a proof of concept and is not hosted online. The code is public, and Docker Compose starts the web client, game server and database together, so anyone can run it on their own machine."
+      ],
+      "quote": "An original two-player hex-grid mech tactics game, built as a web proof of concept.",
+      "quoteAttribution": "— From the HEXFRAME README",
+      "outcome": "A playable two-player game, open on GitHub to run on your own machine.",
+      "image": "project-hexframe",
+      "imageAlt": "HEXFRAME — mechs on a 3D hex-grid battlefield",
+      "imageLeft": false,
+      "repositoryUrl": "https://github.com/KevinC76/hexframe"
+    },
+    {
+      "id": "mypal",
+      "label": "Case Study 03",
+      "title": "myPal — A Writing Assistant That Learns Your Mistakes",
+      "year": "2026",
+      "tags": ["Rust", "Tauri", "Vue", "ChironDB"],
+      "summary": "A desktop writing assistant that checks what you write, remembers what you get wrong, and turns it into practice.",
+      "body": [
+        "Most writing checkers correct a mistake and forget it. myPal keeps it. Each correction is stored and grouped into patterns, so you can see which habits return, how often, and with examples from your own writing.",
+        "On macOS it works in the background: mistakes are underlined in the app you are typing in, and one click fixes them. The desktop window adds sentence rewrites in four tones, translation, and goals with spaced practice drawn from your own mistakes.",
+        "The background agent is written in Rust, and the window is a Tauri app with a Vue interface. Data is stored on your computer in ChironDB, which ships inside the installer. You bring your own AI provider key or a local model; the text you check is sent to the provider you choose.",
+        "myPal is free and MIT licensed, with installers for macOS on Apple Silicon and Windows. The installers are not signed yet, so the system shows a warning on first launch. On Windows, it checks text only in its own window."
+      ],
+      "quote": "It checks what you write, remembers what you get wrong, and turns it into practice.",
+      "quoteAttribution": "— From the myPal README",
+      "outcome": "A free desktop app for macOS and Windows, with its source on GitHub.",
+      "image": "project-mypal",
+      "imageAlt": "myPal — the Mistakes view, showing recurring patterns with examples",
+      "imageLeft": true,
+      "repositoryUrl": "https://github.com/KevinC76/myPal"
     }
   ],
   "featuredProjectId": "01",
@@ -258,7 +301,8 @@
     "ctaBody": "Let’s build something worth printing.",
     "contactLink": "Send a Letter",
     "backLink": "Back to Front Page",
-    "emptyProjects": "New stories are being prepared for the next edition."
+    "emptyProjects": "New stories are being prepared for the next edition.",
+    "repositoryLink": "View Repository"
   },
   "seo": {
     "home": {
@@ -288,6 +332,20 @@
       "alt": "Kevin Chiputra Newspaper — personal website screenshot",
       "width": 1600,
       "height": 868
+    },
+    {
+      "id": "project-hexframe",
+      "path": "/project/hexframe.webp",
+      "alt": "HEXFRAME — mechs on a 3D hex-grid battlefield",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "project-mypal",
+      "path": "/project/mypal.webp",
+      "alt": "myPal — the Mistakes view, showing recurring patterns with examples",
+      "width": 1600,
+      "height": 900
     }
   ]
 }
