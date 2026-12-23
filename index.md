@@ -92,7 +92,7 @@ Where everything is. Read this first, open only the files you need, and update i
 ## `public/`
 
 - `hero-optimized.jpg`: default portrait. The live portrait is in Supabase Storage.
-- `project/Project1-optimized.jpg`, `project/hexframe.webp`, `project/mypal.webp`: project images
+- `project/Project1-optimized.jpg`, `project/hexframe.webp`, `project/mypal.webp`, `project/multi-links.webp`: project images
 - `hero.jpeg`, `project/Project1.png`: large originals, not deployed
 - `file.svg`, `globe.svg`, `next.svg`, `vercel.svg`, `window.svg`: Next.js starter icons
 - `.nojekyll`: for GitHub Pages

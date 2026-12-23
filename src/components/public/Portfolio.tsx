@@ -238,6 +238,17 @@ function ProjectStory({
                 {content.labels.projectStoryLink} <EditorialArrow />
               </Link>
             )}
+            {project.siteUrl && (
+              <a
+                href={project.siteUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${content.labels.siteLink}: ${project.title}`}
+                className="text-link"
+              >
+                {content.labels.siteLink} <EditorialArrow />
+              </a>
+            )}
             {project.repositoryUrl && (
               <a
                 href={project.repositoryUrl}

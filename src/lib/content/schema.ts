@@ -15,7 +15,7 @@ export const safeUrl = z
     }
   }, "Use an HTTPS URL or a relative site path.");
 // Optional: empty hides the link. Defaults keep documents saved before this field valid.
-const repositoryUrl = safeUrl
+const optionalHttpsUrl = safeUrl
   .refine((value) => value.startsWith("https://"), "Use an HTTPS URL.")
   .or(z.literal(""))
   .default("");
@@ -33,7 +33,7 @@ export const mediaSchema = z
     path: z
       .string()
       .regex(
-        /^(\/(hero-optimized\.jpg|project\/(Project1-optimized\.jpg|hexframe\.webp|mypal\.webp))|[0-9a-f-]{36}\.webp)$/,
+        /^(\/(hero-optimized\.jpg|project\/(Project1-optimized\.jpg|hexframe\.webp|mypal\.webp|multi-links\.webp))|[0-9a-f-]{36}\.webp)$/,
       ),
     alt: text,
     width: z.number().int().positive().max(1600),
@@ -55,7 +55,8 @@ export const projectSchema = z
     image: id,
     imageAlt: text,
     imageLeft: z.boolean(),
-    repositoryUrl,
+    repositoryUrl: optionalHttpsUrl,
+    siteUrl: optionalHttpsUrl,
   })
   .strict();
 export const portfolioSchema = z
@@ -146,6 +147,7 @@ export const portfolioSchema = z
         projectsLink: text,
         projectStoryLink: text,
         repositoryLink: text.default("View Repository"),
+        siteLink: text.default("Visit Website"),
         disciplinesTitle: text,
         experienceTitle: text,
         ctaTitle: text,
