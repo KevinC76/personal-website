@@ -57,23 +57,30 @@ test("rejects arbitrary image paths", () => {
   document.media[0].path = "https://example.com/image.png";
   assert.equal(portfolioSchema.safeParse(document).success, false);
 });
-test("repository links are optional and HTTPS only", () => {
+test("repository and website links are optional and HTTPS only", () => {
   const legacy = structuredClone(defaultContent) as unknown as {
     projects: Record<string, unknown>[];
     labels: Record<string, unknown>;
   };
   delete legacy.projects[0].repositoryUrl;
+  delete legacy.projects[0].siteUrl;
   delete legacy.labels.repositoryLink;
+  delete legacy.labels.siteLink;
   const parsed = portfolioSchema.parse(legacy);
   assert.equal(parsed.projects[0].repositoryUrl, "");
   assert.equal(parsed.labels.repositoryLink, "View Repository");
+  assert.equal(parsed.projects[0].siteUrl, "");
+  assert.equal(parsed.labels.siteLink, "Visit Website");
   for (const value of [
     "javascript:alert(1)",
     "http://github.com/x",
     "/local",
   ]) {
-    legacy.projects[0].repositoryUrl = value;
-    assert.equal(portfolioSchema.safeParse(legacy).success, false);
+    for (const field of ["repositoryUrl", "siteUrl"]) {
+      const document = structuredClone(legacy);
+      document.projects[0][field] = value;
+      assert.equal(portfolioSchema.safeParse(document).success, false);
+    }
   }
 });
 test("contact validates input and escapes HTML", () => {

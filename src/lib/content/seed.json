@@ -274,6 +274,27 @@
       "imageAlt": "myPal — the Mistakes view, showing recurring patterns with examples",
       "imageLeft": true,
       "repositoryUrl": "https://github.com/KevinC76/myPal"
+    },
+    {
+      "id": "multi-links",
+      "label": "Case Study 04",
+      "title": "Multi-Links — A Personal Links Page",
+      "year": "2026",
+      "tags": ["HTML", "CSS", "JavaScript"],
+      "summary": "One address for everything: my social profiles, this website and my CV, on a single screen that is fun to tap.",
+      "body": [
+        "The page has five tiles: Instagram, TikTok, LinkedIn, this website and a CV download. They sit under a portrait and a blue sky, and the layout adapts to phones and wide screens.",
+        "The rest is there to be played with. Tap the portrait and its phone camera flashes and drops a polaroid you can drag around. Tap one of the handwritten phrases and it throws a burst of emoji.",
+        "It uses no framework and has no build step: one HTML page, plain CSS and a small script for the playful parts. The links work without JavaScript, and the flash and movement are switched off for visitors who prefer reduced motion."
+      ],
+      "quote": "One screen, plain HTML and CSS plus one small script for the fun parts, no build step.",
+      "quoteAttribution": "— From the Multi-Links README",
+      "outcome": "Live at link.kevinchiputra.my.id, with its source on GitHub.",
+      "image": "project-multi-links",
+      "imageAlt": "Multi-Links — Kevin's links page, with a portrait, polaroids and five link tiles against a blue sky",
+      "imageLeft": false,
+      "repositoryUrl": "https://github.com/KevinC76/multi-links",
+      "siteUrl": "https://link.kevinchiputra.my.id"
     }
   ],
   "featuredProjectId": "01",
@@ -302,7 +323,8 @@
     "contactLink": "Send a Letter",
     "backLink": "Back to Front Page",
     "emptyProjects": "New stories are being prepared for the next edition.",
-    "repositoryLink": "View Repository"
+    "repositoryLink": "View Repository",
+    "siteLink": "Visit Website"
   },
   "seo": {
     "home": {
@@ -344,6 +366,13 @@
       "id": "project-mypal",
       "path": "/project/mypal.webp",
       "alt": "myPal — the Mistakes view, showing recurring patterns with examples",
+      "width": 1600,
+      "height": 900
+    },
+    {
+      "id": "project-multi-links",
+      "path": "/project/multi-links.webp",
+      "alt": "Multi-Links — Kevin's links page, with a portrait, polaroids and five link tiles against a blue sky",
       "width": 1600,
       "height": 900
     }

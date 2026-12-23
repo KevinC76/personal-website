@@ -53,11 +53,12 @@ test("project stories show their image and repository link", async ({
   await page.emulateMedia({ reducedMotion: "reduce" });
   await page.goto("/projects");
   const stories = page.locator("article");
-  await expect(stories).toHaveCount(3);
+  await expect(stories).toHaveCount(4);
   for (const [index, repo] of [
     "personal-website",
     "hexframe",
     "myPal",
+    "multi-links",
   ].entries()) {
     const story = stories.nth(index);
     await expect(
@@ -69,6 +70,12 @@ test("project stories show their image and repository link", async ({
       .poll(() => image.evaluate((el: HTMLImageElement) => el.naturalWidth))
       .toBeGreaterThan(0);
   }
+  const visit = page.getByRole("link", { name: /^Visit Website/ });
+  await expect(visit).toHaveCount(1);
+  await expect(visit).toHaveAttribute(
+    "href",
+    "https://link.kevinchiputra.my.id",
+  );
 });
 test("CMS routes remain locked for anonymous visitors", async ({
   page,
