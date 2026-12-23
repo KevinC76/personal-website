@@ -85,9 +85,10 @@ test("CMS routes remain locked for anonymous visitors", async ({
   await expect(page).toHaveURL(/\/admin\/login/);
   if (process.env.TEST_CONNECTED === "true")
     await expect(
-      page.getByRole("button", { name: /Continue with Google/i }),
+      page.getByRole("button", { name: "Login", exact: true }),
     ).toBeVisible();
   else await expect(page.getByText("Cloud setup required")).toBeVisible();
+  expect(await page.content()).not.toContain("@gmail.com");
   const response = await request.get("/admin/preview");
   expect(response.url()).toContain("/admin/login");
   expect(response.headers()["cache-control"]).toContain("no-store");
