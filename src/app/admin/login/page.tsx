@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { isSupabaseConfigured, OWNER_EMAIL } from "@/lib/config";
+import { isSupabaseConfigured } from "@/lib/config";
 import { login } from "../actions";
 export default async function LoginPage({
   searchParams,
@@ -32,9 +32,8 @@ export default async function LoginPage({
       {configured ? (
         <form action={login}>
           <button className="ink-button w-full" type="submit">
-            Continue with Google →
+            Login
           </button>
-          <p className="text-sm mt-4">Authorized owner: {OWNER_EMAIL}</p>
         </form>
       ) : (
         <div role="status" className="border border-black/20 p-6">
