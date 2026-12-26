@@ -10,6 +10,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - **Colours, paper look, CSS animation:** `src/app/paper.css` (theme), `src/app/globals.css` (base and admin), `DESIGN.md` (rules)
 - **Opening animation:** `PaperIntro.ts` (3D scene and timing), `PaperTear.ts` (torn shapes), `PagePrint.ts` (what is printed on the paper), `Motion.tsx` (when it plays, skip, fallback), `paper-pull-back` and `paper-shard-land` in `paper.css` (version without WebGL)
 - **Page-turn animation:** `Motion.tsx` and `newspaper-turn-*` in `paper.css`
+- **Ink change while scrolling:** `PaperSheets.ts` (when it plays, finishing, links and focus), `PaperInk.ts` (how the ink looks), `.sheet-*` and `.ink-layer` in `paper.css` (how pages hold still; `--sheet-turn` is the scroll distance), `Sheet` in `Portfolio.tsx` (what is one page)
 - **Contact form or email:** `ContactForm.tsx`, `src/lib/letter.ts` (Web3Forms or own mailer), `src/app/api/contact/route.ts`, `src/lib/contact*.ts`
 - **Login or admin access:** `src/proxy.ts`, `src/lib/supabase/admin.ts`, `src/lib/admin-path.ts`, `src/lib/auth-cookies.ts`
 - **Images missing on the live site:** uploaded images live in Supabase Storage. Check that the Supabase project is not paused before looking at the code.
@@ -56,10 +57,12 @@ Where everything is. Read this first, open only the files you need, and update i
 - `public/Portfolio.tsx`: every public section, including project stories and repository links
 - `public/Motion.tsx`: intro and page-turn controller, `PaperLink`, arrow
 - `public/PaperIntro.ts`: 3D opening. Torn pieces land on the headline while the camera zooms out.
-- `public/PagePrint.ts`: prints the visible page onto the paper, so the opening matches the real layout
+- `public/PagePrint.ts`: prints the visible page, or one page at any scroll position, for the opening and the ink
 - `public/PaperTear.ts`: the nine torn shapes, shared by the 3D and CSS versions
 - `public/PaperMagic.ts`: gold dust on links, buttons and photos
 - `public/PaperScroll.ts`: ink reveal and photo drift while scrolling
+- `public/PaperSheets.ts`: each section is one page; its ink leaves and the next page's ink gathers while scrolling
+- `public/PaperInk.ts`: the WebGL drawing of that ink, loaded after the page
 - `public/EditorialImage.tsx`: image with a text fallback when it fails to load
 - `public/ContactForm.tsx`: letter form and its send animation
 - `admin/Editor.tsx`: the whole CMS editor
@@ -112,6 +115,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - `letter.test.ts`: where the contact form is sent, and its error messages
 - `e2e/public.spec.ts`: public pages, projects, metadata, locked admin
 - `e2e/motion.spec.ts`: intro and page turns
+- `e2e/sheets.spec.ts`: ink change while scrolling, keyboard focus, direct links, fallbacks
 - `e2e/correspondence.spec.ts`: contact form and gold dust
 - `e2e/actions.spec.ts`, `e2e/security.spec.ts`: anonymous access and security headers
 

@@ -84,6 +84,22 @@ function Picture({
     </figure>
   );
 }
+/** One newspaper page. Its ink gathers and fades while the reader scrolls. */
+function Sheet({
+  children,
+  className = "",
+}: {
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className="sheet-track">
+      <div className="sheet-hold">
+        <div className={`sheet ${className}`}>{children}</div>
+      </div>
+    </div>
+  );
+}
 function Stats({ stats }: { stats: { value: string; label: string }[] }) {
   return (
     <dl className="flex flex-wrap gap-x-10 gap-y-6 border-t border-current/15 py-6">
@@ -196,7 +212,7 @@ function ProjectStory({
   full?: boolean;
 }) {
   return (
-    <article className="border-t border-white/20 pt-8" data-reveal>
+    <article className="border-t border-white/20 pt-8">
       <div className="flex flex-wrap justify-between gap-4 mb-8">
         <span className="eyebrow">
           {project.label} · {project.year}
@@ -285,10 +301,10 @@ function Home({ content: c, previewSources }: Omit<Props, "page">) {
     c.projects.find((p) => p.id === c.featuredProjectId) ?? c.projects[0];
   return (
     <>
-      <div className="site-width">
+      <Sheet>
         <section
           id="hero"
-          className="front-page grid lg:grid-cols-2 gap-10 lg:gap-14 py-10 md:py-14 border-b-4 border-black"
+          className="site-width front-page grid lg:grid-cols-2 gap-10 lg:gap-14 py-10 md:py-14"
         >
           <div className="lg:pr-12 lg:border-r border-black/20">
             <p className="edition-ribbon eyebrow inline-block bg-black text-white px-3 py-2 mb-6">
@@ -359,7 +375,9 @@ function Home({ content: c, previewSources }: Omit<Props, "page">) {
             </a>
           </div>
         </section>
-        <section id="tools" className="py-14" data-reveal>
+      </Sheet>
+      <Sheet>
+        <section id="tools" className="site-width py-14">
           <div className="flex items-center gap-5 mb-8">
             <h2 className="section-title">{c.labels.skillsTitle}</h2>
             <span className="h-0.5 bg-black grow" />
@@ -380,9 +398,9 @@ function Home({ content: c, previewSources }: Omit<Props, "page">) {
             ))}
           </div>
         </section>
-      </div>
-      <section id="projects" className="ink-edition text-[#e2e2e2] py-14">
-        <div className="site-width">
+      </Sheet>
+      <Sheet className="ink-edition text-[#e2e2e2]">
+        <section id="projects" className="site-width py-14">
           <p className="eyebrow mb-3">{c.labels.projectsEyebrow}</p>
           <h2 className="display-title">{c.labels.projectsTitle}</h2>
           <p className="max-w-xl my-8 leading-relaxed">
@@ -403,11 +421,13 @@ function Home({ content: c, previewSources }: Omit<Props, "page">) {
           >
             {c.labels.projectsLink} <EditorialArrow />
           </Link>
+        </section>
+      </Sheet>
+      <Sheet>
+        <div className="site-width">
+          <ContactForm content={c.contact} disabled={Boolean(previewSources)} />
         </div>
-      </section>
-      <div className="site-width">
-        <ContactForm content={c.contact} disabled={Boolean(previewSources)} />
-      </div>
+      </Sheet>
     </>
   );
 }
@@ -415,20 +435,20 @@ function About({ content: c, previewSources }: Omit<Props, "page">) {
   const a = c.about;
   return (
     <>
-      <section className="ink-edition text-[#e2e2e2] py-14">
-        <div className="site-width">
-          <p className="eyebrow mb-4">{a.eyebrow}</p>
-          <div className="grid lg:grid-cols-3 gap-8 items-end">
-            <h1 className="display-title lg:col-span-2">{c.profile.name}.</h1>
-            <p className="text-sm leading-relaxed">{a.intro}</p>
+      <Sheet>
+        <section className="ink-edition text-[#e2e2e2] py-14">
+          <div className="site-width">
+            <p className="eyebrow mb-4">{a.eyebrow}</p>
+            <div className="grid lg:grid-cols-3 gap-8 items-end">
+              <h1 className="display-title lg:col-span-2">{c.profile.name}.</h1>
+              <p className="text-sm leading-relaxed">{a.intro}</p>
+            </div>
+            <div className="mt-10">
+              <Stats stats={a.stats} />
+            </div>
           </div>
-          <div className="mt-10">
-            <Stats stats={a.stats} />
-          </div>
-        </div>
-      </section>
-      <div className="site-width py-14">
-        <section className="grid lg:grid-cols-12 gap-10 pb-16 border-b-2 border-black">
+        </section>
+        <section className="site-width grid lg:grid-cols-12 gap-10 py-14">
           <div className="lg:col-span-5">
             <Picture
               content={c}
@@ -452,7 +472,9 @@ function About({ content: c, previewSources }: Omit<Props, "page">) {
             </blockquote>
           </div>
         </section>
-        <section className="py-14" data-reveal>
+      </Sheet>
+      <Sheet>
+        <section className="site-width py-14">
           <h2 className="section-title mb-8">{c.labels.disciplinesTitle}</h2>
           <div className="grid md:grid-cols-3 border-t border-l border-black/20">
             {a.disciplines.map((d, i) => (
@@ -469,7 +491,9 @@ function About({ content: c, previewSources }: Omit<Props, "page">) {
             ))}
           </div>
         </section>
-        <section data-reveal>
+      </Sheet>
+      <Sheet>
+        <section className="site-width pt-14">
           <h2 className="section-title mb-8">{c.labels.experienceTitle}</h2>
           {a.experience.map((e, i) => (
             <article
@@ -494,46 +518,56 @@ function About({ content: c, previewSources }: Omit<Props, "page">) {
             </article>
           ))}
         </section>
-        <section className="border-t-2 border-black pt-10 mt-10 flex flex-wrap justify-between gap-6">
-          <div>
-            <h2 className="section-title">{c.labels.ctaTitle}</h2>
-            <p className="mt-3">{c.labels.ctaBody}</p>
-          </div>
-          <Link href="/#contact" className="ink-button self-start">
-            {c.labels.contactLink} <EditorialArrow />
-          </Link>
-        </section>
-      </div>
+        <div className="site-width pb-14">
+          <section className="border-t-2 border-black pt-10 mt-10 flex flex-wrap justify-between gap-6">
+            <div>
+              <h2 className="section-title">{c.labels.ctaTitle}</h2>
+              <p className="mt-3">{c.labels.ctaBody}</p>
+            </div>
+            <Link href="/#contact" className="ink-button self-start">
+              {c.labels.contactLink} <EditorialArrow />
+            </Link>
+          </section>
+        </div>
+      </Sheet>
     </>
   );
 }
 function Projects({ content: c, previewSources }: Omit<Props, "page">) {
-  return (
-    <section className="ink-edition text-[#e2e2e2] py-14">
-      <div className="site-width">
-        <h1 className="display-title">{c.labels.projectsTitle}</h1>
-        <p className="max-w-xl my-8 leading-relaxed">{c.labels.archiveIntro}</p>
-        <div className="space-y-24">
-          {c.projects.length ? (
-            c.projects.map((p) => (
-              <ProjectStory
-                key={p.id}
-                project={p}
-                content={c}
-                previewSources={previewSources}
-                full
-              />
-            ))
-          ) : (
-            <p className="py-10">{c.labels.emptyProjects}</p>
-          )}
-        </div>
-        <Link href="/" className="text-link mt-14 inline-block">
-          ← {c.labels.backLink}
-        </Link>
-      </div>
-    </section>
-  );
+  // An empty archive still has its first page.
+  const pages = c.projects.length ? c.projects : [null];
+  return pages.map((project, i) => (
+    <Sheet
+      key={project?.id ?? "empty"}
+      className={`ink-edition text-[#e2e2e2] ${i ? "ink-continued" : ""}`}
+    >
+      <section className="site-width py-14">
+        {i === 0 && (
+          <>
+            <h1 className="display-title">{c.labels.projectsTitle}</h1>
+            <p className="max-w-xl my-8 leading-relaxed">
+              {c.labels.archiveIntro}
+            </p>
+          </>
+        )}
+        {project ? (
+          <ProjectStory
+            project={project}
+            content={c}
+            previewSources={previewSources}
+            full
+          />
+        ) : (
+          <p className="py-10">{c.labels.emptyProjects}</p>
+        )}
+        {i === pages.length - 1 && (
+          <Link href="/" className="text-link mt-14 inline-block">
+            ← {c.labels.backLink}
+          </Link>
+        )}
+      </section>
+    </Sheet>
+  ));
 }
 export default function Portfolio({
   content,

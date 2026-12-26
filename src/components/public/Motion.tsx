@@ -13,6 +13,7 @@ import {
 import { installPaperScroll } from "./PaperScroll";
 import { loadGrain, printPage } from "./PagePrint";
 import { installPaperMagic } from "./PaperMagic";
+import { installPaperSheets } from "./PaperSheets";
 import { pieceCenter, tornPieces } from "./PaperTear";
 
 const OPENED_KEY = "portfolio-newspaper-opened-v2";
@@ -38,8 +39,9 @@ type Visit = { path: string; introStarted: number | null };
 type Edition = { title: string; headline: string };
 
 // Runs synchronously as HTML is parsed. No CMS strings enter the script.
-// The watchdog releases the overlay even if hydration or chunk loading fails.
-const bootScript = `(()=>{const p=document.getElementById('paper-scene');if(!p)return;try{if(!${JSON.stringify(PAGE_ORDER)}.includes(location.pathname)||location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;try{if(sessionStorage.getItem('${OPENED_KEY}'))return;sessionStorage.setItem('${OPENED_KEY}','true')}catch{}p.dataset.started=String(performance.now());p.dataset.motion='preparing';p.paperWatchdog=setTimeout(()=>{delete p.dataset.motion;p.dataset.expired='true'},4500)}catch{}})()`;
+// The watchdogs release the overlay, and return the enchanted pages to a plain
+// scrolling page, even if hydration or chunk loading fails.
+const bootScript = `(()=>{const p=document.getElementById('paper-scene');if(!p)return;try{const r=p.parentElement;if(!matchMedia('(prefers-reduced-motion: reduce)').matches){r.dataset.sheets='on';setTimeout(()=>{if(!r.dataset.sheetsReady)delete r.dataset.sheets},4500)}}catch{}try{if(!${JSON.stringify(PAGE_ORDER)}.includes(location.pathname)||location.hash||matchMedia('(prefers-reduced-motion: reduce)').matches||document.hidden)return;try{if(sessionStorage.getItem('${OPENED_KEY}'))return;sessionStorage.setItem('${OPENED_KEY}','true')}catch{}p.dataset.started=String(performance.now());p.dataset.motion='preparing';p.paperWatchdog=setTimeout(()=>{delete p.dataset.motion;p.dataset.expired='true'},4500)}catch{}})()`;
 
 function PaperPrint() {
   return (
@@ -388,6 +390,8 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       if (paper.dataset.motion) release();
       sizePaper();
     };
+    // Before the scroll effects, which depend on how the pages are laid out.
+    const sheetCleanup = installPaperSheets(root, reduced);
     const magic = installPaperMagic(root, reduced);
     const scrollCleanup = installPaperScroll(root, reduced, magic.reveal);
     const interrupts = [
@@ -411,6 +415,7 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
       navigation.current = () => {};
       dismiss.current = () => {};
       scrollCleanup();
+      sheetCleanup();
       magic.dispose();
       interrupts.forEach((name) =>
         document.removeEventListener(name, interruptIntro),
@@ -424,8 +429,9 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <NavigationContext.Provider value={navigate}>
-      <div ref={scope} className="paper-experience">
+      <div ref={scope} className="paper-experience" suppressHydrationWarning>
         {children}
+        <div className="ink-layer" aria-hidden="true" inert />
         <div className="magic-dust-layer" aria-hidden="true" inert />
         <div
           id="paper-scene"

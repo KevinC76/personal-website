@@ -4,6 +4,24 @@
 
 type Box = { left: number; top: number; width: number; height: number };
 
+/** Prints one part of the page as if it were scrolled into another place. */
+export type PrintView = {
+  root: HTMLElement;
+  /** Distance from the top of the window to the top of the print. */
+  lift: number;
+  height: number;
+  /** Only the paper itself, without anything written on it. */
+  blank?: boolean;
+};
+
+// Where the print starts and how tall it is, set for each print. Printing is
+// synchronous, apart from photos of the opening, which is never lifted.
+let lift = 0;
+let sheetHeight = 0;
+const lifted = (box: DOMRect) =>
+  lift ? new DOMRect(box.x, box.y - lift, box.width, box.height) : box;
+const boxOf = (element: Element) => lifted(element.getBoundingClientRect());
+
 const SIDES = ["Top", "Right", "Bottom", "Left"] as const;
 const px = (value: string) => parseFloat(value) || 0;
 const visible = (color: string) =>
@@ -85,7 +103,7 @@ function printShade(ctx: CanvasRenderingContext2D, box: Box, value: string) {
     if (tile) {
       ctx.translate(left, top);
       ctx.fillStyle = ctx.createPattern(tile, "repeat")!;
-      ctx.fillRect(0, 0, width, Math.min(height, innerHeight - top));
+      ctx.fillRect(0, 0, width, Math.min(height, sheetHeight - top));
     } else if (kind) {
       const [shape, ...stops] = splitList(body);
       const center = shape.match(/at ([\d.]+)% ([\d.]+)%/);
@@ -220,14 +238,14 @@ function printText(
   const place = (start: number, end: number) => {
     range.setStart(node, start);
     range.setEnd(node, end);
-    const boxes = range.getClientRects();
+    const boxes = Array.from(range.getClientRects(), lifted);
     if (boxes.length > 1 && end - start > 1) {
       // A word can break too, for example after a hyphen.
       for (let i = start; i < end; i++) place(i, i + 1);
       return;
     }
-    const box = Array.from(boxes).find(({ width }) => width);
-    if (!box || box.top > innerHeight) return;
+    const box = boxes.find(({ width }) => width);
+    if (!box || box.top > sheetHeight) return;
     const line = lines.at(-1);
     if (line && Math.abs(line.top - box.top) < 1) {
       line.end = end;
@@ -332,7 +350,7 @@ function printOrnament(
       matrix.c * scale,
       matrix.d * scale,
       matrix.e * scale,
-      matrix.f * scale,
+      (matrix.f - lift) * scale,
     );
     if (style.fill !== "none") {
       ctx.globalAlpha = px(style.fillOpacity);
@@ -361,7 +379,7 @@ function printPhoto(
   if (new URL(image.currentSrc, location.href).origin !== location.origin)
     return;
   const frame = image.parentElement!;
-  const outer = frame.getBoundingClientRect();
+  const outer = boxOf(frame);
   const frameStyle = getComputedStyle(frame);
   const style = getComputedStyle(image);
   const inner = {
@@ -375,7 +393,7 @@ function printPhoto(
     ctx.rect(left, top, width, height);
     ctx.clip();
   };
-  const box = image.getBoundingClientRect();
+  const box = boxOf(image);
   // object-fit: cover. The whole photo is drawn and clipped, because browsers
   // disagree on the source size of a high-density image.
   const cover = Math.max(
@@ -435,14 +453,21 @@ function printPhoto(
 
 /**
  * Returns the print, plus a way to stop waiting for photos. A photo that is
- * still loading is added when it arrives, and onPhoto is called.
+ * still loading is added when it arrives, and onPhoto is called. Without a
+ * view, the visible part of the page is printed.
  */
-export function printPage(width: number, onPhoto?: () => void) {
-  const page = document.querySelector<HTMLElement>(".newspaper");
+export function printPage(
+  width: number,
+  onPhoto?: () => void,
+  view?: PrintView,
+) {
+  const page = view?.root ?? document.querySelector<HTMLElement>(".newspaper");
+  lift = view?.lift ?? 0;
+  sheetHeight = view?.height ?? innerHeight;
   const viewportWidth = document.documentElement.clientWidth;
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(width);
-  canvas.height = Math.round((width * innerHeight) / viewportWidth);
+  canvas.height = Math.round((width * sheetHeight) / viewportWidth);
   const ctx = canvas.getContext("2d");
   if (!ctx || !page) throw new Error("The page cannot be printed");
   const scale = canvas.width / viewportWidth;
@@ -452,14 +477,24 @@ export function printPage(width: number, onPhoto?: () => void) {
   page.append(canvas);
   const waiting = new AbortController();
   let underline: Underline | undefined;
+  let complete = true;
   const walker = document.createTreeWalker(
     page,
     NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT,
     (node) => {
       if (!(node instanceof Element)) return NodeFilter.FILTER_ACCEPT;
-      const box = node.getBoundingClientRect();
+      if (view?.blank && !node.matches(".sheet, .ink-edition"))
+        return node.querySelector(".ink-edition")
+          ? NodeFilter.FILTER_SKIP
+          : NodeFilter.FILTER_REJECT;
+      // A page waiting under this one has no ink yet.
+      if (node.matches(".sheet") && getComputedStyle(node).opacity === "0")
+        return NodeFilter.FILTER_REJECT;
+      const box = boxOf(node);
       // Skips a whole hidden or below-the-fold section at once.
-      return box.top > innerHeight || (!box.width && !box.height)
+      return box.top > sheetHeight ||
+        (view && box.bottom < 0) ||
+        (!box.width && !box.height)
         ? NodeFilter.FILTER_REJECT
         : NodeFilter.FILTER_ACCEPT;
     },
@@ -468,6 +503,7 @@ export function printPage(width: number, onPhoto?: () => void) {
   let owner: Element = page;
   for (let node: Node | null = page; node; node = walker.nextNode()) {
     if (node instanceof Text) {
+      if (view?.blank) continue;
       if (!node.data.trim() || !node.parentElement) continue;
       if (owner !== node.parentElement) {
         owner = node.parentElement;
@@ -490,19 +526,22 @@ export function printPage(width: number, onPhoto?: () => void) {
         color: style.textDecorationColor,
         offset: px(style.textUnderlineOffset) || px(style.fontSize) / 10,
       };
-    const box = node.getBoundingClientRect();
+    const box = boxOf(node);
     if (box.bottom < 0 || style.visibility !== "visible") continue;
     if (node instanceof HTMLImageElement) {
       if (node.complete && node.naturalWidth) printPhoto(ctx, node, scale);
-      else if (onPhoto)
-        node.addEventListener(
-          "load",
-          () => {
-            printPhoto(ctx, node, scale);
-            onPhoto();
-          },
-          { once: true, signal: waiting.signal },
-        );
+      else {
+        complete = false;
+        if (onPhoto)
+          node.addEventListener(
+            "load",
+            () => {
+              printPhoto(ctx, node, scale);
+              onPhoto();
+            },
+            { once: true, signal: waiting.signal },
+          );
+      }
       continue;
     }
     printBox(ctx, box, style, scale);
@@ -510,5 +549,6 @@ export function printPage(width: number, onPhoto?: () => void) {
     printMark(ctx, node, box, style, "::after");
   }
   canvas.remove();
-  return { canvas, stop: () => waiting.abort() };
+  lift = 0;
+  return { canvas, complete, stop: () => waiting.abort() };
 }

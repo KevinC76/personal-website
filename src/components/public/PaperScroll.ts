@@ -1,3 +1,10 @@
+/** How far a photo has drifted inside its frame, from its place on screen. */
+export function photoDrift(top: number, height: number) {
+  const progress =
+    (innerHeight / 2 - top - height / 2) / (innerHeight / 2 + height / 2);
+  return `${Math.max(-12, Math.min(12, progress * 12)).toFixed(2)}px`;
+}
+
 // All work is driven by intersection/scroll events. There is no idle RAF loop.
 export function installPaperScroll(
   root: HTMLElement,
@@ -16,14 +23,8 @@ export function installPaperScroll(
     frame = 0;
     if (reduced.matches || document.hidden) return;
     visible.forEach((el) => {
-      const rect = el.getBoundingClientRect();
-      const progress =
-        (innerHeight / 2 - rect.top - rect.height / 2) /
-        (innerHeight / 2 + rect.height / 2);
-      el.style.setProperty(
-        "--photo-drift",
-        `${Math.max(-12, Math.min(12, progress * 12)).toFixed(2)}px`,
-      );
+      const { top, height } = el.getBoundingClientRect();
+      el.style.setProperty("--photo-drift", photoDrift(top, height));
     });
   };
   const schedule = () => {
@@ -59,7 +60,11 @@ export function installPaperScroll(
     if (reduced.matches) return;
     pictures.forEach((el) => observer.observe(el));
     reveals.forEach((el) => {
-      if (el.getBoundingClientRect().top >= innerHeight) observer.observe(el);
+      const { top } = el.getBoundingClientRect();
+      // The top of an enchanted page already arrives as gathering ink.
+      const page = root.dataset.sheets && el.closest(".sheet");
+      const depth = page ? top - page.getBoundingClientRect().top : top;
+      if (top >= innerHeight && depth >= innerHeight) observer.observe(el);
     });
   };
   const finish = (event: AnimationEvent) => {
