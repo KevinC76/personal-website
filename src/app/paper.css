@@ -1,10 +1,10 @@
 /* Public edition only. The editor keeps its existing colors and typography. */
-.newspaper {
+.newspaper,
+.newspaper .sheet:not(.ink-edition) {
   --paper: #e8d8b7;
   --paper-light: #f2e7cd;
   --ink: #2d261e;
   --gold: #866329;
-  min-height: 100svh;
   color: var(--ink);
   background-color: var(--paper);
   background-image:
@@ -20,6 +20,9 @@
       #7050270d
     ),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.72' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%236c502a' opacity='.12' filter='url(%23n)' d='M0 0h180v180H0z'/%3E%3C/svg%3E");
+}
+.newspaper {
+  min-height: 100svh;
 }
 .newspaper .site-width {
   max-width: 1360px;
@@ -252,6 +255,10 @@
     radial-gradient(ellipse at 60% 5%, #77634330, transparent 65%),
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='140' height='140'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Cpath fill='%23e4d4b0' opacity='.1' filter='url(%23n)' d='M0 0h140v140H0z'/%3E%3C/svg%3E");
 }
+/* The next story of the same dark edition: one rule between them, not two. */
+.newspaper .ink-continued {
+  border-top-width: 0;
+}
 .ink-edition .display-title {
   text-shadow: 3px 3px 0 #b79b6340;
 }
@@ -296,6 +303,83 @@
   background: var(--paper);
   padding: 7px;
   box-sizing: content-box;
+}
+
+/* Enchanted pages. A page scrolls normally, holds still at its end while its
+   ink leaves (--sheet-turn), and the next page then holds still at its start
+   while its ink gathers. Both share the last window height of the first page,
+   so the paper itself never seems to move. PaperSheets.ts draws the ink. */
+.ink-layer {
+  display: none;
+}
+@media screen {
+  .paper-experience[data-sheets] {
+    --sheet-turn: 42lvh;
+  }
+  .paper-experience[data-sheets] .sheet-hold {
+    position: sticky;
+    top: calc(100lvh - var(--hold-height, 100lvh));
+  }
+  .paper-experience[data-sheets] .sheet {
+    position: sticky;
+    top: 0;
+    min-height: 100lvh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
+  .paper-experience[data-sheets] .sheet-track:first-child .sheet {
+    justify-content: flex-start;
+  }
+  .paper-experience[data-sheets]
+    :is(
+      .sheet-track:not(:last-child),
+      .sheet-track:not(:first-child) > .sheet-hold
+    )::after {
+    content: "";
+    display: block;
+    height: var(--sheet-turn);
+  }
+  .paper-experience[data-sheets] .sheet-track + .sheet-track {
+    margin-top: -100lvh;
+  }
+  /* The frames of the next page overlap this one: only pages take clicks. */
+  .paper-experience[data-sheets] .sheet-track {
+    pointer-events: none;
+  }
+  .paper-experience[data-sheets] .sheet {
+    pointer-events: auto;
+  }
+  /* Waiting under the page being read. Still there for assistive technology. */
+  .paper-experience[data-sheets]
+    .sheet-track:not(:first-child)
+    .sheet:not([data-inked]) {
+    opacity: 0;
+    pointer-events: none;
+  }
+  .paper-experience[data-sheets] .ink-layer {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 100lvh;
+    z-index: 60;
+    display: block;
+    visibility: hidden;
+    pointer-events: none;
+    contain: strict;
+  }
+  .paper-experience[data-sheets] .ink-layer[data-spell] {
+    visibility: visible;
+  }
+  .ink-layer canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+  .ink-layer[data-spell="fade"] canvas {
+    display: none;
+  }
 }
 
 /* The scene is decorative, viewport-bounded, and never blocks the live page. */

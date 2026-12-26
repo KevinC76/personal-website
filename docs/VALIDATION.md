@@ -1,5 +1,14 @@
 # Validasi implementasi
 
+## Tinta ajaib saat scroll — 26 Desember 2026
+
+Setiap bagian menjadi satu halaman yang berhenti di ujungnya, lalu tintanya berganti menjadi halaman berikutnya selama scroll. Diperiksa pada production build demo lokal; belum dideploy.
+
+- **96 tes browser** lulus di Chrome desktop dan emulasi Pixel 7: 80 tes lama dan 16 tes baru (`sheets.spec.ts`). Tes keyboard menemukan bahwa bingkai halaman berikutnya menutupi klik pada bagian bawah halaman yang sedang dibaca; sudah diperbaiki.
+- WebKit Playwright (desktop dan emulasi iPhone 13): satu transisi di Beranda diperiksa, dan selesai tepat di awal halaman. Pemeriksaan ini menemukan bahwa Safari membulatkan posisi scroll sehingga transisi tidak pernah dianggap selesai; targetnya kini piksel utuh. Rangkaian tes lengkap tidak dijalankan di WebKit.
+- Scroll dari atas ke bawah Beranda: p95 interval frame 16,7–16,8 ms dan tidak ada long task saat scroll, di desktop dan di mobile dengan CPU 4× lebih lambat. Dari dua run per perangkat, satu frame desktop mencapai 67 ms. Bukan ponsel fisik.
+- Cetakan tinta dibandingkan dengan halaman asli pada awal dan akhir setiap transisi: paling banyak 0,03% piksel berbeda lebih dari 40 dari 255.
+
 ## Unduhan 3D lebih awal dan formulir Web3Forms — 22 Desember 2026
 
 Setelah intro baru online, 5 dari 24 kunjungan pertama yang disimulasikan ke situs live mendapat versi CSS karena berkas 3D (140 KB) baru diunduh setelah hydration dan hanya ditunggu 400 ms. Unduhan kini dimulai sebelum hydration, hanya bila intro akan diputar, dan ditunggu sampai 1 detik. Penyiapan 3D setelah berkas tiba tetap dibatasi 400 ms.
