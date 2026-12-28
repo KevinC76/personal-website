@@ -2,6 +2,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { useEffect, useState } from "react";
+import posthog from "posthog-js";
 import { defaultContent } from "@/lib/content/defaults";
 import { PRIVATE_BUCKET } from "@/lib/config";
 import type { Snapshot, MediaAsset } from "@/lib/content/schema";
@@ -245,6 +246,19 @@ function Fields({
     </label>
   );
 }
+/** Tells PostHog which admin is signed in. Rendered by the protected admin layout. */
+export function IdentifyAdmin({
+  userId,
+  email,
+}: {
+  userId: string;
+  email?: string;
+}) {
+  useEffect(() => {
+    posthog.identify(userId, { email, role: "admin" });
+  }, [userId, email]);
+  return null;
+}
 export default function Editor({
   initial,
   library: initialLibrary,
@@ -372,7 +386,7 @@ export default function Editor({
               The editorial office.
             </h1>
           </div>
-          <form action={logout}>
+          <form action={logout} onSubmit={() => posthog.reset()}>
             <button className="editor-outline">Sign out</button>
           </form>
         </div>
@@ -393,7 +407,10 @@ export default function Editor({
               href="/admin/preview"
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => setReviewed(true)}
+              onClick={() => {
+                posthog.capture("draft_preview_opened", { revision });
+                setReviewed(true);
+              }}
             >
               Preview saved draft ↗
             </a>

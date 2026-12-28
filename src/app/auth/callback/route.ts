@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { serverSupabase } from "@/lib/supabase/server";
 import { requireAdmin } from "@/lib/supabase/admin";
+import { captureUserEvent } from "@/lib/posthog-server";
 export async function GET(request: NextRequest) {
   const code = request.nextUrl.searchParams.get("code");
   let target = "/admin/login?error=callback";
@@ -9,8 +10,9 @@ export async function GET(request: NextRequest) {
     const { error } = await client.auth.exchangeCodeForSession(code);
     if (!error) {
       try {
-        await requireAdmin();
+        const { user } = await requireAdmin();
         target = "/admin";
+        await captureUserEvent(user.id, "admin_signed_in");
       } catch {
         await client.auth.signOut();
         target = "/admin/login?error=access";
