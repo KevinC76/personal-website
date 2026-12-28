@@ -1,6 +1,9 @@
 "use server";
 import { redirect } from "next/navigation";
 import { revalidatePath, updateTag } from "next/cache";
+import { headers } from "next/headers";
+import { captureUserEvent } from "@/lib/posthog-server";
+import { logToPostHog } from "@/lib/posthog-logs";
 import { z } from "zod";
 import { normalizeImage } from "@/lib/media";
 import { randomUUID } from "node:crypto";
@@ -22,6 +25,14 @@ function message(error: unknown) {
       .join("; ");
   if (error instanceof Error) return error.message;
   return "The operation failed. Please try again.";
+}
+async function captureAdmin(
+  userId: string,
+  event: string,
+  properties: Record<string, unknown>,
+) {
+  const sessionId = (await headers()).get("x-posthog-session-id");
+  await captureUserEvent(userId, event, properties, sessionId);
 }
 export async function login() {
   const client = await serverSupabase();
@@ -46,7 +57,7 @@ export async function logout() {
 }
 export async function saveDraft(input: unknown, revision: number) {
   try {
-    const { client } = await requireAdmin();
+    const { client, user } = await requireAdmin();
     const document = portfolioSchema.parse(input);
     z.number().int().positive().parse(revision);
     const { data, error } = await client.rpc("portfolio_save_draft", {
@@ -59,6 +70,7 @@ export async function saveDraft(input: unknown, revision: number) {
           ? "Draft changed in another tab. Reload before saving."
           : "Unable to save. Verify that all images are available and try again.",
       );
+    await captureAdmin(user.id, "draft_saved", { revision: data as number });
     return { ok: true as const, revision: data as number };
   } catch (error) {
     return { ok: false as const, error: message(error) };
@@ -66,7 +78,7 @@ export async function saveDraft(input: unknown, revision: number) {
 }
 export async function publishDraft(revision: number) {
   try {
-    const { client } = await requireAdmin();
+    const { client, user } = await requireAdmin();
     z.number().int().positive().parse(revision);
     const { data, error } = await client
       .from("portfolio_snapshots")
@@ -119,6 +131,8 @@ export async function publishDraft(revision: number) {
           ? "Draft changed during publication. Review the latest draft."
           : "Publishing failed. The previous edition is still active.",
       );
+    logToPostHog("info", "Draft published", { revision });
+    await captureAdmin(user.id, "draft_published", { revision });
     // Publication has committed. If invalidation fails, report the commit accurately.
     try {
       updateTag(CONTENT_TAG);
@@ -140,12 +154,13 @@ export async function publishDraft(revision: number) {
     }
     return { ok: true as const, warning: "" };
   } catch (error) {
+    logToPostHog("warn", "Draft publish did not complete");
     return { ok: false as const, error: message(error) };
   }
 }
 export async function finishUpload(uploadId: string, alt: string) {
   try {
-    const { client } = await requireAdmin();
+    const { client, user } = await requireAdmin();
     z.string().uuid().parse(uploadId);
     z.string().trim().min(1).max(500).parse(alt);
     const original = `uploads/${uploadId}`;
@@ -185,6 +200,11 @@ export async function finishUpload(uploadId: string, alt: string) {
     const { data: signed } = await client.storage
       .from(PRIVATE_BUCKET)
       .createSignedUrl(path, 300);
+    await captureAdmin(user.id, "media_uploaded", {
+      media_id: id,
+      width: info.width,
+      height: info.height,
+    });
     return { ok: true as const, asset, previewUrl: signed?.signedUrl };
   } catch (error) {
     return { ok: false as const, error: message(error) };
@@ -192,7 +212,7 @@ export async function finishUpload(uploadId: string, alt: string) {
 }
 export async function deleteMedia(id: string) {
   try {
-    const { client } = await requireAdmin();
+    const { client, user } = await requireAdmin();
     z.string().uuid().parse(id);
     const { error } = await client.rpc("portfolio_mark_media_deleted", {
       asset_id: id,
@@ -208,6 +228,7 @@ export async function deleteMedia(id: string) {
           "File deletion is incomplete. Retry to finish cleanup.",
         );
     }
+    await captureAdmin(user.id, "media_deleted", { media_id: id });
     return { ok: true as const };
   } catch (error) {
     return { ok: false as const, error: message(error) };

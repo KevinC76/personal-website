@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import posthog from "posthog-js";
 import {
   createContext,
   useCallback,
@@ -472,7 +473,10 @@ export function MotionProvider({ children }: { children: React.ReactNode }) {
           <button
             className="paper-skip"
             type="button"
-            onClick={() => dismiss.current()}
+            onClick={() => {
+              posthog.capture("intro_skipped");
+              dismiss.current();
+            }}
           >
             Skip intro <span aria-hidden="true">↗</span>
           </button>

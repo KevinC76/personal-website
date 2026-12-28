@@ -15,6 +15,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - **Login or admin access:** `src/proxy.ts`, `src/lib/supabase/admin.ts`, `src/lib/admin-path.ts`, `src/lib/auth-cookies.ts`
 - **Images missing on the live site:** uploaded images live in Supabase Storage. Check that the Supabase project is not paused before looking at the code.
 - **Database, security rules:** `supabase/migrations/`
+- **Analytics (PostHog):** `src/instrumentation-client.ts` (browser), `src/lib/posthog-server.ts` (server), `src/lib/posthog-logs.ts` (server logs), `/ingest` proxy in `next.config.ts`. Error reports: `src/instrumentation.ts` (server), `global-error.tsx` and the `error.tsx` pages (browser)
 - **Setup, deploy, recovery:** `README.md`
 
 ## Root
@@ -24,7 +25,8 @@ Where everything is. Read this first, open only the files you need, and update i
 - `DESIGN.md`: design system, "The Digital Broadsheet"
 - `index.md`: this file
 - `package.json`, `package-lock.json`: scripts and dependencies
-- `next.config.ts`: allowed image hosts, security headers, content security policy
+- `next.config.ts`: allowed image hosts, security headers, content security policy, PostHog proxy
+- `posthog.json`: which PostHog project this folder sends to
 - `playwright.config.ts`: browser tests, desktop and mobile
 - `eslint.config.mjs`, `tsconfig.json`, `postcss.config.mjs`, `tailwind.config.ts`: tool settings
 - `.env.example`: environment variables to fill in. The real values are in `.env.local`, which is never committed.
@@ -38,6 +40,7 @@ Where everything is. Read this first, open only the files you need, and update i
 ## `src/app/`: routes and styles
 
 - `layout.tsx`: root HTML and fonts
+- `global-error.tsx`: error page for failures in the root layout
 - `globals.css`, `paper.css`: base styles; newspaper theme and animation
 - `(public)/page.tsx`, `(public)/about/page.tsx`, `(public)/projects/page.tsx`: the three public pages
 - `(public)/layout.tsx`, `template.tsx`, `error.tsx`: motion wrapper, page entrance, error page
@@ -65,11 +68,14 @@ Where everything is. Read this first, open only the files you need, and update i
 - `public/PaperInk.ts`: the WebGL drawing of that ink, loaded after the page
 - `public/EditorialImage.tsx`: image with a text fallback when it fails to load
 - `public/ContactForm.tsx`: letter form and its send animation
-- `admin/Editor.tsx`: the whole CMS editor
+- `public/TrackedLink.tsx`: outbound link that records a PostHog event (CV, project and social links)
+- `admin/Editor.tsx`: the whole CMS editor, and `IdentifyAdmin` (tells PostHog which admin is signed in)
 
 ## `src/lib/`
 
 - `config.ts`: owner email, bucket names, site URL, Supabase settings
+- `posthog-server.ts`: PostHog client for server code
+- `posthog-logs.ts`: sends chosen server log lines to PostHog Logs
 - `content/schema.ts`: shape and validation of all content
 - `content/seed.json`, `content/defaults.ts`: starting content, also used for demo and tests
 - `content/public.ts`: loads published content, cached for one hour
@@ -82,7 +88,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - `auth-cookies.ts`: caps the lifetime of sign-in cookies
 - `supabase/server.ts`, `browser.ts`, `admin.ts`: Supabase clients and the admin check
 
-`src/proxy.ts` refreshes sessions and guards `/admin` and `/auth`.
+`src/proxy.ts` refreshes sessions and guards `/admin` and `/auth`. `src/instrumentation-client.ts` starts PostHog in the browser. `src/instrumentation.ts` reports server errors to PostHog.
 
 ## `supabase/`
 

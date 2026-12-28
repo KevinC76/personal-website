@@ -1,5 +1,6 @@
 "use client";
 import { useState } from "react";
+import posthog from "posthog-js";
 import type { PortfolioContent } from "@/lib/content/schema";
 import { sendLetter } from "@/lib/letter";
 export default function ContactForm({
@@ -19,14 +20,19 @@ export default function ContactForm({
     const form = event.currentTarget;
     setStatus("sending");
     setError("");
+    const data = new FormData(form);
+    const accessKey = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY;
+    const delivery_method = accessKey ? "web3forms" : "site_mailer";
+    // Only bots fill in the hidden field, so their letters are not counted.
+    const fromBot = Boolean(data.get("website"));
     try {
-      await sendLetter(
-        new FormData(form),
-        process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY,
-      );
+      await sendLetter(data, accessKey);
+      if (!fromBot) posthog.capture("contact_letter_sent", { delivery_method });
       setStatus("success");
       form.reset();
     } catch (err) {
+      if (!fromBot)
+        posthog.capture("contact_letter_failed", { delivery_method });
       setError(
         err instanceof Error ? err.message : "Unable to send your letter.",
       );
@@ -41,7 +47,12 @@ export default function ContactForm({
       >
         <p className="eyebrow mb-5">
           Correspondence ·{" "}
-          <a href={`mailto:${content.email}`}>{content.email}</a>
+          <a
+            href={`mailto:${content.email}`}
+            onClick={() => posthog.capture("contact_email_clicked")}
+          >
+            {content.email}
+          </a>
         </p>
         <h2 className="section-title">{content.title}</h2>
         <p className="font-headline italic text-xl mb-8 mt-3">

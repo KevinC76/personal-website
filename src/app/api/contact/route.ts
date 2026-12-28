@@ -3,6 +3,7 @@ import nodemailer from "nodemailer";
 import { contactSchema, escapeHtml } from "@/lib/contact";
 import { OWNER_EMAIL } from "@/lib/config";
 import { admitContact, clientIp, contactKeys } from "@/lib/contact-limit";
+import { logToPostHog } from "@/lib/posthog-logs";
 export const runtime = "nodejs";
 export async function POST(request: NextRequest) {
   if (!request.headers.get("content-type")?.includes("application/json"))
@@ -49,7 +50,8 @@ export async function POST(request: NextRequest) {
       contactKeys(clientIp(request.headers), email, name, message),
     );
     if (admission === "duplicate") return NextResponse.json({ success: true });
-    if (admission === "limited")
+    if (admission === "limited") {
+      logToPostHog("warn", "Contact letter rejected by rate limit");
       return NextResponse.json(
         {
           error:
@@ -57,6 +59,7 @@ export async function POST(request: NextRequest) {
         },
         { status: 429, headers: { "Retry-After": "600" } },
       );
+    }
     if (admission === "unavailable")
       return NextResponse.json(
         {
@@ -94,9 +97,11 @@ export async function POST(request: NextRequest) {
     } finally {
       transport.close();
     }
+    logToPostHog("info", "Contact letter delivered");
     return NextResponse.json({ success: true });
   } catch {
     console.error("Contact delivery failed");
+    logToPostHog("error", "Contact letter delivery failed");
     return NextResponse.json(
       { error: "Your letter could not be sent. Please try again later." },
       { status: 502 },

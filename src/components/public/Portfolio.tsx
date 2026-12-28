@@ -8,6 +8,7 @@ import type {
 import { PUBLIC_BUCKET } from "@/lib/config";
 import EditorialImage from "./EditorialImage";
 import ContactForm from "./ContactForm";
+import TrackedLink from "./TrackedLink";
 import { EditorialArrow } from "./Motion";
 
 type Props = {
@@ -186,15 +187,17 @@ function Footer({ content }: { content: PortfolioContent }) {
       </p>
       <div className="flex flex-wrap justify-center gap-6">
         {content.brand.social.map((l, i) => (
-          <a
+          <TrackedLink
             key={i}
+            event="social_link_clicked"
+            properties={{ link_label: l.label }}
             href={l.href}
             target="_blank"
             rel="noopener noreferrer"
             className="eyebrow nav-link"
           >
             {l.label}
-          </a>
+          </TrackedLink>
         ))}
       </div>
     </footer>
@@ -255,7 +258,12 @@ function ProjectStory({
               </Link>
             )}
             {project.siteUrl && (
-              <a
+              <TrackedLink
+                event="project_site_clicked"
+                properties={{
+                  project_id: project.id,
+                  project_title: project.title,
+                }}
                 href={project.siteUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -263,10 +271,15 @@ function ProjectStory({
                 className="text-link"
               >
                 {content.labels.siteLink} <EditorialArrow />
-              </a>
+              </TrackedLink>
             )}
             {project.repositoryUrl && (
-              <a
+              <TrackedLink
+                event="project_repository_clicked"
+                properties={{
+                  project_id: project.id,
+                  project_title: project.title,
+                }}
                 href={project.repositoryUrl}
                 target="_blank"
                 rel="noopener noreferrer"
@@ -274,7 +287,7 @@ function ProjectStory({
                 className="text-link"
               >
                 {content.labels.repositoryLink} <EditorialArrow />
-              </a>
+              </TrackedLink>
             )}
           </div>
         </div>
@@ -365,14 +378,15 @@ function Home({ content: c, previewSources }: Omit<Props, "page">) {
                 <p className="leading-relaxed text-black/75">{a.body}</p>
               </article>
             ))}
-            <a
+            <TrackedLink
+              event="cv_link_clicked"
               className="ink-button"
               href={p.cvUrl}
               target="_blank"
               rel="noopener noreferrer"
             >
               {c.labels.cvLink} ↓
-            </a>
+            </TrackedLink>
           </div>
         </section>
       </Sheet>

@@ -5,6 +5,15 @@ const letterOrigin = process.env.NEXT_PUBLIC_WEB3FORMS_ACCESS_KEY
   ? "https://api.web3forms.com"
   : "";
 const dev = process.env.NODE_ENV === "development";
+// PostHog is proxied through /ingest, so the CSP below needs no third-party host.
+const posthogHost = process.env.NEXT_PUBLIC_POSTHOG_HOST?.trim().replace(
+  /\/+$/,
+  "",
+);
+const posthogAssetHost = posthogHost?.replace(
+  ".i.posthog.com",
+  "-assets.i.posthog.com",
+);
 // Next inlines bootstrap scripts; nonces would force dynamic rendering and break the
 // tagged published-content cache, so scripts allow 'unsafe-inline' but no third-party hosts.
 const contentSecurityPolicy = [
@@ -38,6 +47,32 @@ const config: NextConfig = {
       : [],
     formats: ["image/webp"],
     qualities: [65],
+  },
+  // PostHog API paths end in a slash, so Next's own slash redirect is off and
+  // redirects() restores it for every other path.
+  skipTrailingSlashRedirect: true,
+  async redirects() {
+    return [
+      {
+        source: "/:first((?!ingest/)[^/]+)/:rest*/",
+        destination: "/:first/:rest*",
+        permanent: true,
+      },
+    ];
+  },
+  async rewrites() {
+    if (!posthogHost) return [];
+    return [
+      {
+        source: "/ingest/static/:path*",
+        destination: `${posthogAssetHost}/static/:path*`,
+      },
+      {
+        source: "/ingest/array/:path*",
+        destination: `${posthogAssetHost}/array/:path*`,
+      },
+      { source: "/ingest/:path*", destination: `${posthogHost}/:path*` },
+    ];
   },
   async headers() {
     return [
