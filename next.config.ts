@@ -49,13 +49,14 @@ const config: NextConfig = {
     qualities: [65],
   },
   // PostHog API paths end in a slash, so Next's own slash redirect is off and
-  // redirects() restores it for every other path.
+  // redirects() restores it for every other path. Keep the parameter required (+):
+  // with an optional one (*), Vercel sends /about/ to /about/ in an endless loop.
   skipTrailingSlashRedirect: true,
   async redirects() {
     return [
       {
-        source: "/:first((?!ingest/)[^/]+)/:rest*/",
-        destination: "/:first/:rest*",
+        source: "/:path((?!ingest/)[^/]+)+/",
+        destination: "/:path+",
         permanent: true,
       },
     ];

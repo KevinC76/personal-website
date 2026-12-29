@@ -15,7 +15,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - **Login or admin access:** `src/proxy.ts`, `src/lib/supabase/admin.ts`, `src/lib/admin-path.ts`, `src/lib/auth-cookies.ts`
 - **Images missing on the live site:** uploaded images live in Supabase Storage. Check that the Supabase project is not paused before looking at the code.
 - **Database, security rules:** `supabase/migrations/`
-- **Analytics (PostHog):** `src/instrumentation-client.ts` (browser), `src/lib/posthog-server.ts` (server), `src/lib/posthog-logs.ts` (server logs), `/ingest` proxy in `next.config.ts`. Error reports: `src/instrumentation.ts` (server), `global-error.tsx` and the `error.tsx` pages (browser)
+- **Analytics (PostHog):** `src/instrumentation-client.ts` (browser), `src/lib/posthog-server.ts` (server), `src/lib/posthog-logs.ts` (server logs), `/ingest` proxy in `next.config.ts`, with cookies removed in `src/proxy.ts`. Error reports: `src/instrumentation.ts` (server), `global-error.tsx` and the `error.tsx` pages (browser)
 - **Setup, deploy, recovery:** `README.md`
 
 ## Root
@@ -88,7 +88,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - `auth-cookies.ts`: caps the lifetime of sign-in cookies
 - `supabase/server.ts`, `browser.ts`, `admin.ts`: Supabase clients and the admin check
 
-`src/proxy.ts` refreshes sessions and guards `/admin` and `/auth`. `src/instrumentation-client.ts` starts PostHog in the browser. `src/instrumentation.ts` reports server errors to PostHog.
+`src/proxy.ts` refreshes sessions, guards `/admin` and `/auth`, and keeps cookies out of `/ingest`. `src/instrumentation-client.ts` starts PostHog in the browser. `src/instrumentation.ts` reports server errors to PostHog.
 
 ## `supabase/`
 

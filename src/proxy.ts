@@ -14,7 +14,17 @@ function privateHeaders(response: NextResponse) {
   return response;
 }
 
+/** /ingest is forwarded to PostHog, which must never receive the admin session. */
+function withoutCredentials(request: NextRequest) {
+  const headers = new Headers(request.headers);
+  for (const name of ["cookie", "authorization", "x-vercel-oidc-token"])
+    headers.delete(name);
+  return NextResponse.next({ request: { headers } });
+}
+
 export async function proxy(request: NextRequest) {
+  if (/^\/ingest(\/|$)/i.test(request.nextUrl.pathname))
+    return withoutCredentials(request);
   let response = NextResponse.next({ request });
   let signedIn = false;
   if (isSupabaseConfigured()) {
@@ -50,5 +60,12 @@ export async function proxy(request: NextRequest) {
   return privateHeaders(response);
 }
 export const config = {
-  matcher: ["/admin", "/admin.rsc", "/admin/:path*", "/auth/:path*"],
+  matcher: [
+    "/admin",
+    "/admin.rsc",
+    "/admin/:path*",
+    "/auth/:path*",
+    // Rewrites ignore case, so /INGEST must be caught as well.
+    "/:ingest([iI][nN][gG][eE][sS][tT])/:path*",
+  ],
 };
