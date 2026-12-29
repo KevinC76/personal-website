@@ -327,7 +327,11 @@ export function installPaperSheets(root: HTMLElement, reduced: MediaQueryList) {
     } catch {
       /* Not a valid address: the browser ignores it as well. */
     }
-    if (target) show(target, true);
+    if (!target) return;
+    // While the page loads, the browser repeats its own jump to the target. That
+    // can move the page between two readings in measure(), so measure again.
+    measure();
+    show(target, true);
   };
   const focused = (event: FocusEvent) => {
     if (
