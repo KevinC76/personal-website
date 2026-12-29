@@ -1,5 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import { NextRequest } from "next/server";
+import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
+import { config, proxy } from "../src/proxy";
 import { isProtectedAdminPath } from "../src/lib/admin-path";
 import {
   clientIp,
@@ -92,4 +95,31 @@ test("auth cookie lifetimes are capped, deletions untouched", async () => {
     { name: "a", value: "1" },
     { name: "sb-x", value: "base64-a=b" },
   ]);
+});
+
+test("the PostHog proxy never forwards the admin session", async () => {
+  for (const path of ["/ingest", "/ingest/e/", "/INGEST/e/"]) {
+    const url = `https://example.com${path}`;
+    assert.equal(
+      unstable_doesMiddlewareMatch({ config, nextConfig: {}, url }),
+      true,
+      path,
+    );
+    const response = await proxy(
+      new NextRequest(url, {
+        method: "POST",
+        headers: {
+          cookie: "sb-project-auth-token=secret",
+          authorization: "Bearer secret",
+          "x-vercel-oidc-token": "secret",
+          "content-type": "application/json",
+        },
+      }),
+    );
+    // Next drops every request header that is missing from this list.
+    const forwarded = response.headers
+      .get("x-middleware-override-headers")
+      ?.split(",");
+    assert.deepEqual(forwarded, ["content-type"], path);
+  }
 });

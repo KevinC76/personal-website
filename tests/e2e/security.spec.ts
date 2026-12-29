@@ -80,3 +80,16 @@ test("CSP does not block the public site", async ({ page }) => {
   }
   expect(violations).toEqual([]);
 });
+
+// Vercel builds its own routes from next.config.ts, so also run this against a deployment
+// with TEST_BASE_URL: the endless redirect of December 2026 never happened locally.
+test("a trailing slash redirects once to the address without it", async ({
+  request,
+}) => {
+  for (const path of ["/about", "/projects", "/admin/login"]) {
+    const response = await request.get(`${path}/`, { maxRedirects: 0 });
+    expect(response.status(), path).toBe(308);
+    const { pathname } = new URL(response.headers()["location"], base);
+    expect(pathname).toBe(path);
+  }
+});
