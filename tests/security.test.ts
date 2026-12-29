@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { NextRequest } from "next/server";
 import { unstable_doesMiddlewareMatch } from "next/experimental/testing/server";
 import { config, proxy } from "../src/proxy";
-import { isProtectedAdminPath } from "../src/lib/admin-path";
+import { isAdminPath, isProtectedAdminPath } from "../src/lib/admin-path";
 import {
   clientIp,
   contactKeys,
@@ -122,4 +122,11 @@ test("the PostHog proxy never forwards the admin session", async () => {
       ?.split(",");
     assert.deepEqual(forwarded, ["content-type"], path);
   }
+});
+
+test("session recording is off for every admin page, login included", () => {
+  for (const path of ["/admin", "/admin/", "/admin/login", "/admin/preview"])
+    assert.equal(isAdminPath(path), true, path);
+  for (const path of ["/", "/about", "/administrator"])
+    assert.equal(isAdminPath(path), false, path);
 });

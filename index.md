@@ -88,7 +88,7 @@ Where everything is. Read this first, open only the files you need, and update i
 - `auth-cookies.ts`: caps the lifetime of sign-in cookies
 - `supabase/server.ts`, `browser.ts`, `admin.ts`: Supabase clients and the admin check
 
-`src/proxy.ts` refreshes sessions, guards `/admin` and `/auth`, and keeps cookies out of `/ingest`. `src/instrumentation-client.ts` starts PostHog in the browser. `src/instrumentation.ts` reports server errors to PostHog.
+`src/proxy.ts` refreshes sessions, guards `/admin` and `/auth`, and keeps cookies out of `/ingest`. `src/instrumentation-client.ts` starts PostHog in the browser and keeps session recording off on `/admin`. `src/instrumentation.ts` reports server errors to PostHog.
 
 ## `supabase/`
 
